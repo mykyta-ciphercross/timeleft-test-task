@@ -1,21 +1,45 @@
 import type { EventStatus, EventView } from '../domain/types';
 
-/** The statuses users pick between in the summary chips. */
-export type StatusFilter = 'upcoming' | 'past' | 'cancelled';
+/** The statuses users pick between in the summary chips (D3). */
+export type StatusFilter = 'upcoming' | 'live' | 'past' | 'cancelled';
 
-/** Default (D4): hide past and cancelled. */
-export const DEFAULT_STATUSES: readonly StatusFilter[] = ['upcoming'];
+export const ALL_STATUSES: readonly StatusFilter[] = ['upcoming', 'live', 'past', 'cancelled'];
+
+/** Default (D4): what hasn't finished yet. Past and cancelled are one tap away. */
+export const DEFAULT_STATUSES: readonly StatusFilter[] = ['upcoming', 'live'];
+
+export const STATUS_LABELS: Record<StatusFilter, string> = {
+  upcoming: 'Upcoming',
+  live: 'Live',
+  past: 'Past',
+  cancelled: 'Cancelled',
+};
 
 /**
- * Which chip an event belongs to. Live events are still "upcoming" for browsing (they show a
- * Live badge); events without a date haven't happened, so they sit at the end of Upcoming (§5.7).
+ * Which chip an event belongs to. Events without a date haven't happened, so they sit at the
+ * end of Upcoming (§5.7).
  */
 export function statusBucket(status: EventStatus): StatusFilter {
-  if (status === 'past') return 'past';
-  if (status === 'cancelled') return 'cancelled';
-  return 'upcoming';
+  return status === 'unknown' ? 'upcoming' : status;
 }
 
 export function matchesStatuses(event: EventView, statuses: readonly StatusFilter[]): boolean {
   return statuses.includes(statusBucket(event.status));
 }
+
+/**
+ * Chip toggle: add or remove one status. The last selected status can't be removed —
+ * an empty selection would show nothing and look broken.
+ */
+export function toggleStatus(
+  selected: readonly StatusFilter[],
+  status: StatusFilter,
+): StatusFilter[] {
+  if (!selected.includes(status))
+    return ALL_STATUSES.filter((s) => s === status || selected.includes(s));
+  if (selected.length === 1) return [...selected];
+  return selected.filter((s) => s !== status);
+}
+
+export const isAllStatuses = (selected: readonly StatusFilter[]) =>
+  ALL_STATUSES.every((s) => selected.includes(s));

@@ -55,8 +55,8 @@ describe('rankEvents (§5.7: incomplete events always last)', () => {
 });
 
 describe('status buckets', () => {
-  it('groups live and date-less events with upcoming', () => {
-    expect(statusBucket('live')).toBe('upcoming');
+  it('groups date-less events with upcoming; live has its own chip', () => {
+    expect(statusBucket('live')).toBe('live');
     expect(statusBucket('unknown')).toBe('upcoming');
     expect(statusBucket('past')).toBe('past');
     expect(statusBucket('cancelled')).toBe('cancelled');

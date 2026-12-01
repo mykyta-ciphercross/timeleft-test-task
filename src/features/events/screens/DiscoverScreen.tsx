@@ -57,7 +57,9 @@ export function DiscoverScreen() {
           everywhere
         </Text>
       </View>
-      {showBanner ? <EventsErrorBanner error={query.error} onRetry={onRefresh} /> : null}
+      {showBanner ? (
+        <EventsErrorBanner error={query.error} onRetry={() => query.refetch()} />
+      ) : null}
       {hasData ? <Text variant="section">Upcoming events</Text> : null}
     </View>
   );
@@ -84,7 +86,6 @@ export function DiscoverScreen() {
         data={events}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        extraData={now}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ItemSeparatorComponent={Separator}

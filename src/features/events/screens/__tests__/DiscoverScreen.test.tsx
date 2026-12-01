@@ -8,9 +8,9 @@ import { ApiGoneError, OfflineError, SchemaError } from '../../api/errors';
 import { DiscoverScreen } from '../DiscoverScreen';
 
 jest.mock('../../api/fetchEvents', () => ({ fetchEvents: jest.fn() }));
-jest.mock('@/shared/lib/useNow', () => ({
-  useNow: () => new Date('2026-12-01T10:00:00Z'),
-}));
+// One stable instance, like the real hook between ticks — so memoisation is exercised.
+const mockNow = new Date('2026-12-01T10:00:00Z');
+jest.mock('@/shared/lib/useNow', () => ({ useNow: () => mockNow }));
 
 const fetchMock = fetchEvents as jest.Mock;
 
@@ -84,4 +84,13 @@ it('keeps cached events and shows a banner when a refresh fails (§5.8)', async 
 
   expect(await screen.findByText("Couldn't refresh. Showing the last loaded events.")).toBeTruthy();
   expect(cardIds()).toEqual(['soon', 'later', 'tba']);
+
+  // Retry from the banner refetches; on success the banner goes away
+  fetchMock.mockResolvedValue(events);
+  const calls = fetchMock.mock.calls.length;
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() =>
+    expect(screen.queryByText("Couldn't refresh. Showing the last loaded events.")).toBeNull(),
+  );
+  expect(fetchMock.mock.calls.length).toBeGreaterThan(calls);
 });

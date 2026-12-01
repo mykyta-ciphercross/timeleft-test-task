@@ -53,12 +53,15 @@ export const EventCard = memo(function EventCard({
       accessibilityRole="button"
       accessibilityLabel={eventAccessibilityLabel(event, now)}
       accessibilityHint="Opens event details"
-      style={[styles.card, dimmed && styles.dimmed]}
+      style={styles.card}
       testID={`event-card-${event.key}`}
     >
-      <TypeBubble tone={event.tone} />
+      {/* Past/cancelled: dim only decorative parts — text keeps full contrast (AA). */}
+      <View style={dimmed && styles.dimmed}>
+        <TypeBubble tone={event.tone} />
+      </View>
       <View style={styles.body}>
-        <Text variant="body" numberOfLines={2}>
+        <Text variant="body">
           {event.typeLabel} · {locationLabel(event, showCity)}
         </Text>
         <Text variant="bodyStrong">{dayLabel(event, now)}</Text>
@@ -76,7 +79,7 @@ export const EventCard = memo(function EventCard({
           ) : null}
         </Text>
         {showAvailability && 'fill' in availability ? (
-          <View style={styles.bar}>
+          <View style={[styles.bar, dimmed && styles.dimmed]}>
             <FillBar value={availability.fill} color={theme.colors.tone[event.tone].fg} />
           </View>
         ) : null}
@@ -84,6 +87,7 @@ export const EventCard = memo(function EventCard({
       {badge ? (
         <Badge label={badge.label} tone={badge.tone} />
       ) : (
+        // Decorative affordance: the whole card is the button and carries the spoken label.
         <RoundButton icon="arrowRight" variant="dark" accessibilityLabel="Open" />
       )}
     </PressableScale>
@@ -104,7 +108,7 @@ function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
             ? colors.action.onPrimary
             : tone === 'live'
               ? colors.text.primary
-              : colors.text.secondary,
+              : colors.text.primary, // secondary on track is 4.48:1, just under AA
         }}
       >
         {label}
@@ -124,7 +128,7 @@ const createStyles = ({ colors, radius, size, space }: Theme) =>
       borderRadius: radius.card,
       backgroundColor: colors.bg.surface,
     },
-    dimmed: { opacity: 0.6 },
+    dimmed: { opacity: 0.45 },
     body: { flex: 1, gap: 2 },
     bar: { marginTop: space.s, maxWidth: 180 },
     full: { color: colors.text.primary, fontFamily: fontFamily.sansSemiBold },
