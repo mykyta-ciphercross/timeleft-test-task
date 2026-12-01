@@ -318,7 +318,7 @@ Type colours: dinner orange · drink green · run blue · other pink. Each alway
       - If it was denied and can't be asked again (iOS) → an alert that offers **Open Settings** (`Linking.openSettings()`). When the app comes back to the foreground, we check the permission again.
       - If granted → detect the city now.
     - Turning it off stops the app from using GPS. The app can't revoke the OS permission itself, and the switch's caption says so.
-  - **City** row: "Paris · from your location / chosen by you". Tapping it opens the city picker. **Hidden while location is on** (user test: a manual picker next to "Use my location" was confusing); the switch caption then names the current city. It comes back when location is turned off or the permission is revoked.
+  - **City** row: "Paris · from your location / chosen by you". Tapping it opens the city picker. **Hidden while the city comes from GPS** (user test: a manual picker next to "Use my location" was confusing); the switch caption then names the current city. It stays when location is on but no Timeleft city is nearby, and comes back when location is turned off or the permission is revoked. No location fix turns the switch back off, as in onboarding.
   - **Replay welcome** (D17) · app version.
 
 ### 5.7 "Incomplete events always go last"
@@ -427,7 +427,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 
 **User test feedback (after M10)**
 - ✅ The Discover list fades in and scrolls to the top when filters, sort, status chips or search change the results. Background refetches and the minute tick don't flash it. Reduce Motion: no animation.
-- ✅ Settings hides the City row while "Use my location" is on (§5.6).
+- ✅ Settings hides the City row while the city comes from GPS (§5.6).
 - ✅ The onboarding progress bar is fixed above the stack; only its fill animates between steps.
 - ✅ Share links are https through a GitHub Pages landing page (D7).
 

@@ -63,6 +63,9 @@ export function SettingsScreen() {
 
   // Until the async permission check returns, trust the saved preference (no off→on flicker).
   const locationOn = permission === null ? useLocation : useLocation && permission === 'granted';
+  // The city follows the device only once GPS actually picked one. With location on but no
+  // Timeleft city nearby, the manual picker is still how you choose.
+  const cityFollowsDevice = locationOn && citySource === 'gps';
 
   const applyLocation = async () => {
     const read = () => {
@@ -76,6 +79,9 @@ export function SettingsScreen() {
     } else if (result.kind === 'no-city') {
       Alert.alert('No events near you yet', 'Your city stays as it is. You can pick one below.');
     } else {
+      // No fix (services off, timeout): nothing was detected, so don't claim location is on
+      // (same as onboarding). Turning the switch on again retries.
+      setUseLocation(false);
       Alert.alert("Couldn't get your location", 'Your city stays as it is. Try again later.');
     }
   };
@@ -125,7 +131,7 @@ export function SettingsScreen() {
               <Text variant="meta" color="secondary" testID="location-caption">
                 {permission === 'blocked'
                   ? 'Location access is off in your phone settings.'
-                  : locationOn
+                  : cityFollowsDevice
                     ? `Your city: ${cityName}. Updated to the nearest city each time you open the app.`
                     : 'Picks the nearest city each time you open the app. To revoke access, use your phone settings.'}
               </Text>
@@ -139,9 +145,9 @@ export function SettingsScreen() {
             />
           </View>
 
-          {/* With location on the city follows the device, so a manual picker here would be
-              contradictory (user test feedback). It returns when the switch is off. */}
-          {locationOn ? null : (
+          {/* While the city follows the device a manual picker here would be contradictory
+              (user test feedback). It returns when the switch is off or no GPS city was found. */}
+          {cityFollowsDevice ? null : (
             <PressableScale
               onPress={() => router.push('/city-picker')}
               accessibilityRole="button"

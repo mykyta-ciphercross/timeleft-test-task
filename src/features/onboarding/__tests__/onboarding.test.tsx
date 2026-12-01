@@ -264,6 +264,36 @@ describe('Settings city row (user test feedback)', () => {
     expect(screen.getByTestId('settings-city')).toBeTruthy();
   });
 
+  it('keeps the City picker when location is on but no Timeleft city is nearby', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: false });
+    useDiscoverStore.getState().setCity(4, 'manual');
+    permission.mockResolvedValue('granted');
+    detect.mockResolvedValue({ kind: 'no-city' });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderWithQuery(<SettingsScreen />);
+    await waitFor(() => expect(permission).toHaveBeenCalled());
+    await fireEvent(screen.getByTestId('location-switch'), 'valueChange', true);
+    await waitFor(() => expect(detect).toHaveBeenCalled());
+    expect(usePrefsStore.getState().useLocation).toBe(true); // re-checked on the next launch
+    expect(screen.getByTestId('settings-city')).toBeTruthy(); // "You can pick one below"
+  });
+
+  it('turns the switch back off when no location fix comes back', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: false });
+    permission.mockResolvedValue('granted');
+    detect.mockResolvedValue({ kind: 'unavailable' });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderWithQuery(<SettingsScreen />);
+    await waitFor(() => expect(permission).toHaveBeenCalled());
+    await fireEvent(screen.getByTestId('location-switch'), 'valueChange', true);
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith("Couldn't get your location", expect.any(String)),
+    );
+    expect(usePrefsStore.getState().useLocation).toBe(false);
+    expect(screen.getByTestId('location-switch')).toHaveProp('value', false);
+    expect(screen.getByTestId('settings-city')).toBeTruthy();
+  });
+
   it('keeps the City picker when location is on but the permission was revoked', async () => {
     usePrefsStore.setState({ onboarded: true, useLocation: true });
     permission.mockResolvedValue('denied');
