@@ -1,4 +1,4 @@
-import * as Network from 'expo-network';
+import { isDeviceOffline } from '@/shared/query/network';
 
 import { processEventsResponse } from '../domain/pipeline';
 import type { DiningEvent } from '../domain/types';
@@ -15,18 +15,13 @@ export interface FetchEventsOptions {
   now?: () => Date;
 }
 
-async function isOffline(): Promise<boolean> {
-  try {
-    const state = await Network.getNetworkStateAsync();
-    return state.isConnected === false || state.isInternetReachable === false;
-  } catch {
-    return false; // can't tell → assume online, the error becomes "gone"
-  }
-}
-
 /**
  * GET the events list and turn every failure into a typed error (§5.8):
  * OfflineError · ApiGoneError · SchemaError. Success = cleaned `DiningEvent[]`.
+ *
+ * The timeout and the caller's signal cover the WHOLE request, body included, and only a
+ * genuine JSON syntax error counts as a format change — a connection that drops mid-body is
+ * Offline/Gone, not "the API changed".
  */
 export async function fetchEvents({
   signal,
@@ -34,6 +29,8 @@ export async function fetchEvents({
   timeoutMs = FETCH_TIMEOUT_MS,
   now = () => new Date(),
 }: FetchEventsOptions = {}): Promise<DiningEvent[]> {
+  if (signal?.aborted) throw signal.reason ?? new Error('Aborted');
+
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -43,32 +40,37 @@ export async function fetchEvents({
   const onCallerAbort = () => controller.abort();
   signal?.addEventListener('abort', onCallerAbort);
 
-  let response: Response;
+  const transportError = async (error: unknown): Promise<never> => {
+    if (signal?.aborted) throw error; // cancelled by TanStack Query: pass through untouched
+    if (timedOut) throw new ApiGoneError('Request timed out');
+    if (await isDeviceOffline()) throw new OfflineError('No internet connection');
+    throw new ApiGoneError('Network request failed');
+  };
+
   try {
-    response = await fetch(url, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-  } catch (error) {
-    // Cancelled by the caller: let TanStack Query see a normal abort.
-    if (signal?.aborted) throw error;
-    if (await isOffline()) throw new OfflineError('No internet connection');
-    throw new ApiGoneError(timedOut ? 'Request timed out' : 'Network request failed');
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+    } catch (error) {
+      return await transportError(error);
+    }
+
+    if (!response.ok) throw new ApiGoneError(`HTTP ${response.status}`, response.status);
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new SchemaError('Response is not valid JSON');
+      return await transportError(error);
+    }
+
+    return processEventsResponse(body, now());
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onCallerAbort);
   }
-
-  if (!response.ok) {
-    throw new ApiGoneError(`HTTP ${response.status}`, response.status);
-  }
-
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    throw new SchemaError('Response is not valid JSON');
-  }
-
-  return processEventsResponse(body, now());
 }

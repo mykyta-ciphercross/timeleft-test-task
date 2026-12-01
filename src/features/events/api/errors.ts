@@ -31,8 +31,10 @@ export function eventsErrorKind(error: unknown): EventsErrorKind {
   return 'gone';
 }
 
-/** Retrying can only help with transient server/network trouble. */
+/**
+ * Retrying can only help with transient server/network trouble (ApiGoneError).
+ * Offline waits for reconnect; schema errors and code bugs won't fix themselves.
+ */
 export function shouldRetryEvents(failureCount: number, error: unknown): boolean {
-  if (error instanceof SchemaError || error instanceof OfflineError) return false;
-  return failureCount < 2;
+  return error instanceof ApiGoneError && failureCount < 2;
 }
