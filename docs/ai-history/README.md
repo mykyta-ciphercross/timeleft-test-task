@@ -1,7 +1,7 @@
 # AI conversation history (raw)
 
 Raw Claude Code transcripts for this project, exported with `node scripts/export-ai-history.mjs`
-on 2026-12-01T16:58:19.389Z. Each file is the unmodified JSONL session log, gzip-compressed, with the author's email address replaced by `<author-email>` (nothing else changed).
+on 2026-12-01T17:50:36.230Z. Each file is the unmodified JSONL session log, gzip-compressed, with the author's email address replaced by `<author-email>` (nothing else changed).
 
 Read one with `gunzip -c docs/ai-history/<file> | less`, or pretty-print messages with
 `gunzip -c <file> | jq -r 'select(.type=="user" or .type=="assistant") | .message.content'`.
@@ -17,9 +17,10 @@ Read one with `gunzip -c docs/ai-history/<file> | less`, or pretty-print message
 | `6d8eee23-74f0-446c-a676-36a631855d74.jsonl.gz` | session | 2026-12-01T14:57:43.953Z | 1.2 MB | 0.3 MB |
 | `6d8eee23-74f0-446c-a676-36a631855d74__subagents__agent-a222139d93e1da686.jsonl.gz` | subagent | 2026-12-01T14:46:24.517Z | 0.5 MB | 0.1 MB |
 | `a72ad0f2-b6f9-48b1-b6d0-c6e190de8afb.jsonl.gz` | session | 2026-12-01T14:41:31.391Z | 0.9 MB | 0.2 MB |
-| `f340bded-5c09-46b9-ab57-2d1ccc3faa49.jsonl.gz` | session | 2026-12-01T16:58:18.380Z | 48.6 MB | 30.2 MB |
+| `f340bded-5c09-46b9-ab57-2d1ccc3faa49.jsonl.gz` | session | 2026-12-01T17:50:35.055Z | 65.3 MB | 40.7 MB |
 | `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a16a29a5e41738606.jsonl.gz` | subagent | 2026-12-01T16:56:45.130Z | 0.2 MB | 0.0 MB |
 | `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a24f48ced165d398e.jsonl.gz` | subagent | 2026-12-01T16:15:52.520Z | 0.2 MB | 0.0 MB |
+| `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a4768716b4bb1243a.jsonl.gz` | subagent | 2026-12-01T17:33:43.820Z | 0.1 MB | 0.0 MB |
 | `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a54cf7b0b38b3860f.jsonl.gz` | subagent | 2026-12-01T16:32:06.241Z | 0.1 MB | 0.0 MB |
 | `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a723b655c321a8652.jsonl.gz` | subagent | 2026-12-01T16:46:07.301Z | 0.2 MB | 0.0 MB |
 | `f340bded-5c09-46b9-ab57-2d1ccc3faa49__subagents__agent-a76eb53ebe8074758.jsonl.gz` | subagent | 2026-12-01T16:53:07.473Z | 0.2 MB | 0.0 MB |
