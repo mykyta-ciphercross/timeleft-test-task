@@ -10,7 +10,6 @@ export function WelcomeScreen() {
   const styles = useThemedStyles(createStyles);
   return (
     <OnboardingLayout
-      step={1}
       title="Meet new people"
       accent="every week"
       subtitle="Dinners, drinks and runs with strangers who might become friends — in your city."

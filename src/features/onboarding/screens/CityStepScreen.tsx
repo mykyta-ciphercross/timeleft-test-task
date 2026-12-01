@@ -58,7 +58,6 @@ export function CityStepScreen() {
 
   return (
     <OnboardingLayout
-      step={3}
       title="Pick your"
       accent="city"
       subtitle={(reason && SUBTITLES[reason]) || 'Where would you like to meet people?'}

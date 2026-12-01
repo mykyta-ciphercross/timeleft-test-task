@@ -48,7 +48,6 @@ export function LocationStepScreen() {
 
   return (
     <OnboardingLayout
-      step={2}
       title="Find events"
       accent="near you"
       subtitle="We use your location once to pick the nearest city with Timeleft events. It stays on your device and you can change the city any time."
