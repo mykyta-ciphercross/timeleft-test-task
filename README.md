@@ -35,7 +35,9 @@ npx expo start          # then press i (iOS) or a (Android) — or: npm run ios 
 
   Settings → _Replay welcome_ shows the onboarding again.
 
-**Deep links** (share links open the event). Keep Metro running (`npx expo start`, then `i`/`a` so the app is open) and use the port Metro prints if it isn't 8081:
+**Share links are https (D7).** Sharing produces `https://mykyta-ciphercross.github.io/timeleft-test-task/e/?k=<event key>`, which is tappable in any messenger. That small GitHub Pages page (source in [`site/`](site/), deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml)) has an **Open in the app** button: `timelefttesttask://event/<key>` for a build or, when the link was shared from Expo Go, the sender's `exp://…/--/event/<key>` link carried along as `&app=`. That dev link is only accepted for a local-network Metro (`192.168.*`, `10.*`, `localhost`…) and the same event key, so the page can't be used to make Expo Go load someone else's code, or as an open redirect.
+
+**Deep links** (what the page opens; you can also fire them directly). Keep Metro running (`npx expo start`, then `i`/`a` so the app is open) and use the port Metro prints if it isn't 8081:
 
 ```bash
 # Expo Go (iOS simulator / Android emulator): note the /--/ separator
@@ -68,7 +70,7 @@ npm run snapshot:events # re-download the API and refresh docs/api-snapshot
 | See popularity and space at a glance                    | Fill bar in the event-type colour + "8 spots left" / "Almost full · 2 left" / "Full".                                                                                          |
 | Tap into an event                                       | **Details**: date and time (device time + city time when they differ: "2:00 AM in Bangkok"), area, availability, status.                                                       |
 | See when an event takes place                           | "Today" / "Tomorrow" / "Saturday 5 December", in the device's time zone and 12/24 h convention.                                                                                |
-| Share a single event                                    | Share button → native share sheet with a deep link and the time in the event city ("20:30 (Paris time)").                                                                      |
+| Share a single event                                    | Share button → native share sheet with an https link (GitHub Pages landing page that opens the app) and the time in the event city ("20:30 (Paris time)").                     |
 | Open a shared event                                     | Deep link to `event/<key>`, warm or cold (in Expo Go, cold starts go through a small fallback — see Known limitations); unknown key → friendly "not available" screen.         |
 | Refresh                                                 | Pull to refresh (spinner only for refreshes you start).                                                                                                                        |
 | Status summary                                          | One line of chips: **All · Upcoming · Live · Past · Cancelled** with counts that follow search and filters. The chips are also the status filter.                              |
@@ -131,7 +133,7 @@ The full list (D1–D18) with reasoning is in [`Task_solution.md` §3](Task_solu
 
 - **Expo Go shows its own location-permission text**, not ours (ours is in `app.json` and applies to dev/production builds).
 - **Expo Go cold-start deep links:** the app receives the right URL but Expo Router opened `/`. `useColdStartLinkFallback` navigates once in that case; it's a no-op in builds. Warm links work natively.
-- **Custom-scheme links aren't tappable in many messengers.** Universal links / App Links need a domain, associated-domains entitlements and a dev build — not possible in Expo Go.
+- **The https share link goes through a landing page, not a universal link.** True universal links / App Links need an `apple-app-site-association` / `assetlinks.json` file at the domain root (not possible on a GitHub _project_ page), associated-domains entitlements and a dev build, which Expo Go can't do. The page bridges that with one extra tap (no auto-redirect: Safari shows an "invalid address" alert when the app isn't installed). A link shared from Expo Go only opens on the same network as the sender's running Metro.
 - **Web is not a target** (the template's web setup was removed).
 
 ---

@@ -38,7 +38,7 @@ Out of scope: real booking, auth, a backend, analytics, i18n beyond locale-aware
 | See popularity and space at a glance | Fill bar coloured by event type, plus a label: "8 spots left" / "Almost full" / "Full" | Row + Details |
 | Tap into an event | Push `event/[key]` | Details |
 | See when it takes place | Device time zone. Row shows relative day + time. Details also shows city time (D1). | Row + Details |
-| Share a single event | Native `Share` with a `Linking.createURL('/event/<key>')` link | Details header |
+| Share a single event | Native `Share` with an https link to a GitHub Pages landing page that opens the app (D7) | Details header |
 | Open a shared event in the app | Expo Router deep link. Cold start shows a skeleton, then the event or a not-found state (D5). | Details |
 | Refresh for latest availability | FlashList `onRefresh` + `refetch` | Discover |
 | Lightweight status summary (upcoming, live, past) | Status computed on the client, including `live` (D2, §11) | Discover |
@@ -65,7 +65,7 @@ Out of scope: real booking, auth, a backend, analytics, i18n beyond locale-aware
 | D4 | Past events | Hidden by default. Two ways back: the Past chip, or the "Show past events (N)" button at the end of the list. | ✅ |
 | D5 | Missing event on deep link | "Oops, this event isn't available" + a **Discover events** button. Skeleton while data loads. | ✅ |
 | D6 | Over-booked and incomplete events | Over-booked counts as **Full**. "Incomplete" events (no or invalid date, no location or city, capacity ≤ 0, or no booked count; §5.7) go **after all complete events, whatever the sort**, and stay searchable. See §5.7. | ✅ |
-| D7 | Link format | `Linking.createURL`: `exp://…/--/event/<key>` in Expo Go, `timelefttesttask://event/<key>` in a dev build | ✅ |
+| D7 | Link format | Shared: `https://mykyta-ciphercross.github.io/timeleft-test-task/e/?k=<key>` (GitHub Pages page in `site/`, per the original architecture idea). Its "Open in the app" button opens `timelefttesttask://event/<key>`, or, for a link shared from Expo Go, the `exp://…/--/event/<key>` link (`Linking.createURL`) carried as `&app=`. That one is only accepted for a local-network dev server and the same key, so the page can't make Expo Go load someone else's code. | ✅ |
 | D8 | Default city | Onboarding: welcome → location explanation → system prompt. GPS city is saved and **checked again at every cold start** while permission is granted and the Settings switch is on. Denied or no nearby city → city picker with **Paris** preselected. Details in §5.1. | ✅ |
 | D9 | Booking | Book → confetti + haptic → **"Going ✓"**. The fill bar updates straight away (booked + 1). Disabled for full, live, past, cancelled or incomplete events. Nothing is sent to a server. | ✅ |
 | D10 | Row layout | **Timeleft-style card** (design-system §4.2): type bubble, three text lines (type · area / date / time · availability), a 4 pt fill bar and the black arrow. Each type has its own colour and icon: dinner orange, drink green, run blue, other pink. This replaces the earlier "two compact lines" so it matches the real app. | ✅ |
@@ -318,7 +318,7 @@ Type colours: dinner orange · drink green · run blue · other pink. Each alway
       - If it was denied and can't be asked again (iOS) → an alert that offers **Open Settings** (`Linking.openSettings()`). When the app comes back to the foreground, we check the permission again.
       - If granted → detect the city now.
     - Turning it off stops the app from using GPS. The app can't revoke the OS permission itself, and the switch's caption says so.
-  - **City** row: "Paris · from your location / chosen by you". Tapping it opens the city picker.
+  - **City** row: "Paris · from your location / chosen by you". Tapping it opens the city picker. **Hidden while location is on** (user test: a manual picker next to "Use my location" was confusing); the switch caption then names the current city. It comes back when location is turned off or the permission is revoked.
   - **Replay welcome** (D17) · app version.
 
 ### 5.7 "Incomplete events always go last"
@@ -352,6 +352,7 @@ If cached data exists, every error appears as a non-blocking banner above the li
 
 - The share text is "Join me for Dinner in Le Marais, Paris on Tue 1 Dec at 19:30 👉 <link>". The link uses the composite key.
 - The trade-off: if the backend moves an event to another zone, old links stop matching exactly. The plain-id fallback in §4.4 softens that. The real fix is unique ids from the backend (§12).
+- The shared link is https and goes through the landing page in `site/e/` (D7). That page is a bridge, not a universal link: an AASA file must sit at the domain root, which a GitHub project page can't serve.
 - Testing in Expo Go: `npx uri-scheme open "exp://127.0.0.1:8081/--/event/evt_1~1~1" --ios`. The README covers both Expo Go and dev builds.
 
 ## 7. Libraries
@@ -399,7 +400,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 |---|---|
 | Sticky footer in a native sheet on both platforms | ✅ Resolved in M5: the fixed-detent `formSheet` cut off the title on iOS, so long sheets use the planned fallback, a `modal` route (native page sheet on iOS) with our own pinned footer. Check Android in M9. |
 | Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. **M6 finding:** on a cold start Expo Go receives the right initial URL but the router opens `/`; `useColdStartLinkFallback` navigates once in that case (no-op in builds). Warm links work natively. |
-| Custom-scheme links aren't tappable in many messengers | Fine for the test (D7). The README describes the universal-link path (`associatedDomains` + AASA + a dev build; impossible in Expo Go). |
+| Custom-scheme links aren't tappable in many messengers | Shared links are https through a GitHub Pages landing page (D7). Real universal links (`associatedDomains` + AASA at a domain root + a dev build) stay out of scope; impossible in Expo Go. |
 | Hermes `Intl` time-zone support | ✅ Works on iOS (M1) and Android (M9). No polyfill needed. Tests pin locale and zone. |
 | Expo Go ignores our location purpose string | Documented in the README. A dev build shows ours. |
 | The added scope (onboarding, bookings, settings) eats into core time | The Must milestones come first (§10). Each Should item is self-contained. |
@@ -423,6 +424,12 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 **Finish**
 9. ✅ Polish: accessibility labels, Dynamic Type, dark mode, check FlashList performance on 1,200 items, test on iOS and Android. Verified on the iOS simulator (iPhone 17 Pro) and an Android emulator (Pixel 10 Pro), both in Expo Go: Hermes IANA time zones work on Android too; Android modal sheets needed a status-bar inset; text measured before fonts load truncated on Android, so the root waits for fonts; the Discover pipeline takes ~3 ms per keystroke over 1,200 events (Jest).
 10. ✅ README (run, decisions, trade-offs, questions, testing, future work, screenshots) + AI history export into `docs/ai-history/`.
+
+**User test feedback (after M10)**
+- ✅ The Discover list fades in and scrolls to the top when filters, sort, status chips or search change the results. Background refetches and the minute tick don't flash it. Reduce Motion: no animation.
+- ✅ Settings hides the City row while "Use my location" is on (§5.6).
+- ✅ The onboarding progress bar is fixed above the stack; only its fill animates between steps.
+- ✅ Share links are https through a GitHub Pages landing page (D7).
 
 ## 11. Event status rule (D2)
 

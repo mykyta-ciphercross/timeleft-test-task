@@ -178,7 +178,7 @@ The city name **in the headline is the city picker**, so there's no separate cit
 
 ### 4.4 Onboarding (in the style of the "Personnalité" screen)
 
-- Thin 4 pt progress bar under the nav bar, filled with the brand gradient (step 1/3, 2/3, 3/3).
+- Thin 4 pt progress bar under the nav bar, filled with the brand gradient (step 1/3, 2/3, 3/3). It is drawn once by the onboarding layout, so it stays fixed while the steps slide underneath, and only the fill animates (350 ms ease-out; jumps with Reduce Motion).
 - Big serif headline with one italic accent word:
   - Welcome: "Meet new people *every week*"
   - Location: "Find events *near you*"
