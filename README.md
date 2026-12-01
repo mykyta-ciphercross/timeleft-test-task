@@ -2,8 +2,8 @@
 
 An event discovery feature for the Timeleft app, built with **Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router**. It runs in **Expo Go** on the iOS simulator and Android emulator — no native build needed.
 
-| Discover (iOS) | Details (iOS) | Filters (Android) | Discover (Android) |
-|---|---|---|---|
+| Discover (iOS)                                             | Details (iOS)                                             | Filters (Android)                                             | Discover (Android)                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
 | <img src="docs/screenshots/ios-discover.png" width="200"/> | <img src="docs/screenshots/ios-details.png" width="200"/> | <img src="docs/screenshots/android-filters.png" width="200"/> | <img src="docs/screenshots/android-discover.png" width="200"/> |
 
 **Docs in this repo**
@@ -21,8 +21,10 @@ An event discovery feature for the Timeleft app, built with **Expo SDK 58 · Rea
 
 ```bash
 npm install
-npx expo start          # then press i (iOS) or a (Android)
+npx expo start          # then press i (iOS) or a (Android) — or: npm run ios / npm run android
 ```
+
+- No API keys or env setup. The app reads the live endpoint from the brief (`EVENTS_URL` in `src/features/events/api/fetchEvents.ts`), so the simulator needs internet access.
 
 - The project uses SDK 58. If the simulator has an older **Expo Go**, the Expo CLI offers to install the matching version (accept it).
 - First launch shows a short **onboarding**. "Use my location" picks the nearest city; the iOS simulator defaults to Cupertino (no events there), so you'll land on the city picker. To see the GPS path, set the simulator to Paris first:
@@ -31,9 +33,9 @@ npx expo start          # then press i (iOS) or a (Android)
   xcrun simctl location booted set 48.8606,2.3376
   ```
 
-  Settings → *Replay welcome* shows the onboarding again.
+  Settings → _Replay welcome_ shows the onboarding again.
 
-**Deep links** (share links open the event):
+**Deep links** (share links open the event). Keep Metro running (`npx expo start`, then `i`/`a` so the app is open) and use the port Metro prints if it isn't 8081:
 
 ```bash
 # Expo Go (iOS simulator / Android emulator): note the /--/ separator
@@ -58,18 +60,18 @@ npm run snapshot:events # re-download the API and refresh docs/api-snapshot
 
 ## What's in the app
 
-| User story | Where |
-|---|---|
-| Browse events in different cities | **Discover**: serif headline with the city ("Meet people in *Paris* ▾") that opens a city picker; virtualised list (FlashList v2) of Timeleft-style cards. |
-| Filter and sort | **Filters** sheet (city, area, type, when, only with spots left) with draft state — *Clear / Cancel / Show N events*. **Sort** sheet (soonest, most popular, most spots left). |
-| Search without worrying about spelling, case or accents | Typo-tolerant search over type, area, city and country: `zurik` → Zürich, `sao paulo` → São Paulo, `dinenr` → Dinner, `run paris` (AND). |
-| See popularity and space at a glance | Fill bar in the event-type colour + "8 spots left" / "Almost full · 2 left" / "Full". |
-| Tap into an event | **Details**: date and time (device time + city time when they differ: "2:00 AM in Bangkok"), area, availability, status. |
-| See when an event takes place | "Today" / "Tomorrow" / "Saturday 5 December", in the device's time zone and 12/24 h convention. |
-| Share a single event | Share button → native share sheet with a deep link and the time in the event city ("20:30 (Paris time)"). |
-| Open a shared event | Deep link to `event/<key>`, cold or warm; unknown key → friendly "not available" screen. |
-| Refresh | Pull to refresh (spinner only for refreshes you start). |
-| Status summary | One line of chips: **All · Upcoming · Live · Past · Cancelled** with counts that follow search and filters. The chips are also the status filter. |
+| User story                                              | Where                                                                                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Browse events in different cities                       | **Discover**: serif headline with the city ("Meet people in _Paris_ ▾") that opens a city picker; virtualised list (FlashList v2) of Timeleft-style cards.                     |
+| Filter and sort                                         | **Filters** sheet (city, area, type, when, only with spots left) with draft state — _Clear / Cancel / Show N events_. **Sort** sheet (soonest, most popular, most spots left). |
+| Search without worrying about spelling, case or accents | Typo-tolerant search over type, area, city and country: `zurik` → Zürich, `sao paulo` → São Paulo, `dinenr` → Dinner, `run paris` (AND).                                       |
+| See popularity and space at a glance                    | Fill bar in the event-type colour + "8 spots left" / "Almost full · 2 left" / "Full".                                                                                          |
+| Tap into an event                                       | **Details**: date and time (device time + city time when they differ: "2:00 AM in Bangkok"), area, availability, status.                                                       |
+| See when an event takes place                           | "Today" / "Tomorrow" / "Saturday 5 December", in the device's time zone and 12/24 h convention.                                                                                |
+| Share a single event                                    | Share button → native share sheet with a deep link and the time in the event city ("20:30 (Paris time)").                                                                      |
+| Open a shared event                                     | Deep link to `event/<key>`, warm or cold (in Expo Go, cold starts go through a small fallback — see Known limitations); unknown key → friendly "not available" screen.         |
+| Refresh                                                 | Pull to refresh (spinner only for refreshes you start).                                                                                                                        |
+| Status summary                                          | One line of chips: **All · Upcoming · Live · Past · Cancelled** with counts that follow search and filters. The chips are also the status filter.                              |
 
 **Extras** agreed during planning: onboarding with a location step, default city from GPS (re-checked on every launch), **Book** with confetti + haptics ("Going ✓", fill bar updates), **My bookings** tab, **Manage** (cancel booking), **Settings** (location switch, city, replay welcome), dark mode, the API-down easter egg ("Seems like the API was taken down, hope the candidate is good 😉").
 
@@ -114,12 +116,12 @@ src/
 The full list (D1–D18) with reasoning is in [`Task_solution.md` §3](Task_solution.md). The ones that shape the app:
 
 1. **The API data is messy on purpose, so it's validated and normalised.** 1,200 events include `"  DRINK "`, `null` types, missing zones/cities/dates, `booked > capacity`, `0/0` capacity, a duplicated id, and stale statuses ([anomalies](docs/api-snapshot/SUMMARY.md)). A test runs the real snapshot through the pipeline and checks every flag against an independent count.
-2. **Status is computed on the client (D2).** The server's `status` was generated once (~25 Nov, the file's `last-modified`) and goes stale; 12 events contradict their own dates; `live` never appears. Rule: `cancelled` is kept; otherwise upcoming → live (2 h window, an assumption) → past from the date. Disagreements are logged for the backend team. Details in [`Task_solution.md` §11](Task_solution.md).
+2. **Status is computed on the client (D2).** The server's `status` was generated once (~25 Nov, the file's `last-modified`) and goes stale; 12 more events carry statuses that contradict their dates (planted noise); `live` never appears. Rule: `cancelled` is kept; otherwise upcoming → live (2 h window, an assumption) → past from the date. Disagreements are logged for the backend team. Details in [`Task_solution.md` §11](Task_solution.md).
 3. **Composite event key `id~zoneId~cityId` (D12).** `evt_219` is two different events (Paris and London). Keys are unique across the whole dataset; links use them, with a plain-id fallback.
 4. **Device time everywhere (D1)**, city time on details when it differs, city time in share messages (the friend may be elsewhere).
 5. **Summary chips are the status filter, with faceted counts (D3/D4).** Past events are hidden by default but stay one tap away ("Past 216", or "Show past events" at the end of the list).
 6. **Incomplete events go last (D6).** No date, no location or no usable capacity can't be placed by a sort, so they follow all complete events, whatever the sort, and stay searchable. Over-booked counts as Full.
-7. **Own search matcher instead of Fuse.js.** Every typed word must match (AND), short words stay anchored to word starts, typos allowed from 4 letters. Predictable, no dependency, ~3 ms per keystroke over 1,200 events in Jest (Hermes on a phone is a few times slower — still far below a frame).
+7. **Own search matcher instead of Fuse.js.** Every typed word must match (AND), short words stay anchored to word starts, typos allowed from 4 letters. Predictable, no dependency, ~3 ms per keystroke over 1,200 events in Jest (`src/features/events/__tests__/perf.test.ts`) (Hermes on a phone is a few times slower — still far below a frame).
 8. **Native sheets, no bottom-sheet library.** Short sheets (sort, manage) are Expo Router `formSheet`s sized to their content. Long ones (filters, city picker) are `modal` routes — a native page sheet on iOS — because a fixed-detent `formSheet` pushed the title above the sheet edge on iOS (verified in the simulator). `@gorhom/bottom-sheet` was ruled out: no official Reanimated 4 support.
 9. **Timeleft look without Timeleft's fonts.** Colours and sizes come from the real app; the proprietary fonts are replaced by open-licence lookalikes (Newsreader + Inter). Two colours were darkened to pass WCAG AA (enforced by a test).
 10. **Bookings are local and fake (D9).** Persisted on the device; our own booking is added to the server count. A booked event that disappears from the API is hidden from My bookings (it stays saved).
@@ -136,18 +138,18 @@ The full list (D1–D18) with reasoning is in [`Task_solution.md` §3](Task_solu
 
 ## Testing
 
-**348 tests (Jest 30 + React Native Testing Library 14 + `expo-router/testing-library`).** I focused on what can be wrong *without anyone noticing*: a broken layout is obvious in a simulator, but a wrong count, a stale status or a dropped event isn't.
+**348 tests (Jest 30 + React Native Testing Library 14 + `expo-router/testing-library`).** Unit and component tests sit next to the code in `__tests__/` folders; route-level behaviour is tested with `expo-router/testing-library` in the root `__tests__/routing.test.tsx` (files under `src/app/` are routes only). There is **no E2E suite** today. I focused on what can be wrong _without anyone noticing_: a broken layout is obvious in a simulator, but a wrong count, a stale status or a dropped event isn't.
 
-| Layer | What's covered | Why |
-|---|---|---|
-| Data pipeline | Per-item validation, every anomaly type, composite keys, and the **real 1,200-event snapshot** matched against an independent anomaly count | The data is deliberately broken; this is where silent bugs live |
-| Domain rules | Status rule boundaries, availability thresholds, booking blockers, our booking counted | Business rules with edge cases |
-| Selectors | Search (typos, accents, French, AND, anchoring), filters incl. weekend edges and time zones, faceted counts, ranking with incomplete-last, chip toggling | Pure functions, cheap to test thoroughly |
-| API layer | Error mapping (offline / 404 / 5xx / timeout before and during the body / invalid JSON / format change), retry policy, cancellation, structural sharing | The easter-egg and banner states depend on it |
-| Screens | Discover states (skeleton, errors, banner, empty states), sheets (draft / apply / cancel / clear), details (every deep-link state), booking flow, onboarding paths, Settings switch | User-visible flows, with fetch / location / router mocked |
-| Routing | Tabs, event deep link, not-found, onboarding gate (incl. before saved data loads) | The deep-link contract |
-| Platform | Date formatting with pinned locale/zone, a non-Gregorian device locale, cold-start link parsing, persisted-store hydration | Hermes/Intl and storage quirks |
-| Design | WCAG contrast of the palette in light and dark | Accessibility regressions are invisible in code review |
+| Layer         | What's covered                                                                                                                                                                      | Why                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Data pipeline | Per-item validation, every anomaly type, composite keys, and the **real 1,200-event snapshot** matched against an independent anomaly count                                         | The data is deliberately broken; this is where silent bugs live |
+| Domain rules  | Status rule boundaries, availability thresholds, booking blockers, our booking counted                                                                                              | Business rules with edge cases                                  |
+| Selectors     | Search (typos, accents, French, AND, anchoring), filters incl. weekend edges and time zones, faceted counts, ranking with incomplete-last, chip toggling                            | Pure functions, cheap to test thoroughly                        |
+| API layer     | Error mapping (offline / 404 / 5xx / timeout before and during the body / invalid JSON / format change), retry policy, cancellation, structural sharing                             | The easter-egg and banner states depend on it                   |
+| Screens       | Discover states (skeleton, errors, banner, empty states), sheets (draft / apply / cancel / clear), details (every deep-link state), booking flow, onboarding paths, Settings switch | User-visible flows, with fetch / location / router mocked       |
+| Routing       | Tabs, event deep link, not-found, onboarding gate (incl. before saved data loads)                                                                                                   | The deep-link contract                                          |
+| Platform      | Date formatting with pinned locale/zone, a non-Gregorian device locale, cold-start link parsing, persisted-store hydration                                                          | Hermes/Intl and storage quirks                                  |
+| Design        | WCAG contrast of the palette in light and dark                                                                                                                                      | Accessibility regressions are invisible in code review          |
 
 **With more time:** Maestro E2E on both platforms (onboarding, cold-start deep link, pull to refresh, booking), visual regression screenshots, a FlashList scroll benchmark on a low-end Android device, and contract tests against a mock server.
 
@@ -166,6 +168,7 @@ The app itself was also checked by hand in the iOS simulator (iPhone 17 Pro) and
 7. **What should a deep link to a missing event do?** (Friendly not-available screen.)
 8. **Could the API send city coordinates and time zones, and offer a single-event endpoint and pagination?** Today a deep link must fetch the whole list.
 9. **What should "Book" do?** (A local, fake booking with a celebration.)
+10. **How long does an event last?** Needed for a real "live" state; we assume 2 hours.
 
 ---
 
