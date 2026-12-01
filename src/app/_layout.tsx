@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
+import { QueryProvider } from '@/shared/query/QueryProvider';
 import { fontAssets, useTheme } from '@/shared/ui';
 
 export {
@@ -29,7 +30,11 @@ export default function RootLayout() {
   // On a font error we still render: system fonts are an acceptable fallback.
   if (!loaded && !error) return null;
 
-  return <RootNavigator />;
+  return (
+    <QueryProvider>
+      <RootNavigator />
+    </QueryProvider>
+  );
 }
 
 function RootNavigator() {
