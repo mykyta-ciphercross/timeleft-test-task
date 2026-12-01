@@ -71,7 +71,8 @@ function sheetOptions(
 
 /**
  * Long, scrolling sheets (filters, city picker): a `modal` route — a native page sheet on iOS,
- * swipe down to dismiss — where flex layout is reliable (see SheetLayout).
+ * swipe down to dismiss — where flex layout is reliable. Their screens use SheetLayout with
+ * `scroll`, which adds the status-bar inset Android needs for full-screen modals.
  */
 function modalSheetOptions(backgroundColor: string) {
   return {

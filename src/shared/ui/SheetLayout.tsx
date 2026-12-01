@@ -36,7 +36,8 @@ export function SheetLayout({ title, headerAction, footer, children, scroll }: S
 
   return (
     <View style={[styles.root, scroll && styles.fill]}>
-      {/* Android shows `modal` routes full screen: keep the title clear of the status bar. */}
+      {/* `scroll` sheets are the `modal` routes (see modalSheetOptions in src/app/_layout.tsx);
+          Android shows those full screen, so keep the title clear of the status bar. */}
       <View
         style={[
           styles.header,

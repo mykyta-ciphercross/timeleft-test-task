@@ -133,7 +133,8 @@ function EventDetails({ event, now }: { event: EventView; now: Date }) {
       <RoundButton
         icon="share"
         accessibilityLabel="Share event"
-        onPress={() => shareEvent(latest.current.event, latest.current.now)}
+        // Share sheet failures (e.g. no target on some Android setups) are not worth an error UI.
+        onPress={() => shareEvent(latest.current.event, latest.current.now).catch(() => {})}
         testID="share-event"
       />
     ),

@@ -29,5 +29,6 @@ it('runs the Discover pipeline over 1,200 events quickly', () => {
   console.info(
     `[perf] discover pipeline: ${perQueryMs.toFixed(1)} ms per keystroke (1,200 events)`,
   );
-  expect(perQueryMs).toBeLessThan(50);
+  // Generous bound so a loaded CI machine doesn't flake; locally this is ~3 ms.
+  expect(perQueryMs).toBeLessThan(200);
 });
