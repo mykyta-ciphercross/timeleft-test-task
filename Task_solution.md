@@ -422,7 +422,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 
 **Finish**
 9. ✅ Polish: accessibility labels, Dynamic Type, dark mode, check FlashList performance on 1,200 items, test on iOS and Android. Verified on the iOS simulator (iPhone 17 Pro) and an Android emulator (Pixel 10 Pro), both in Expo Go: Hermes IANA time zones work on Android too; Android modal sheets needed a status-bar inset; text measured before fonts load truncated on Android, so the root waits for fonts; the Discover pipeline takes ~3 ms per keystroke over 1,200 events (Jest).
-10. README (run, decisions, trade-offs, questions, testing, future work, screenshots) + AI history export into `docs/ai-history/`.
+10. ✅ README (run, decisions, trade-offs, questions, testing, future work, screenshots) + AI history export into `docs/ai-history/`.
 
 ## 11. Event status rule (D2)
 
