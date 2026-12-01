@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { KNOWN_CITIES } from '@/features/location/cities';
 import {
   Button,
   Chip,
@@ -23,7 +24,7 @@ import { StatusSummary } from '../components/StatusSummary';
 import type { EventView } from '../domain/types';
 import { useDiscoverEvents } from '../hooks/useDiscoverEvents';
 import { useManualRefresh } from '../hooks/useEventViews';
-import { buildFilterOptions } from '../selectors/filters';
+import { buildFilterOptions, clearSheetFilters } from '../selectors/filters';
 import { SORT_LABELS } from '../selectors/rank';
 import { useDiscoverStore } from '../store/discoverStore';
 
@@ -45,12 +46,14 @@ export function DiscoverScreen() {
   const toggleAllStatuses = useDiscoverStore((s) => s.toggleAllStatuses);
   const showStatus = useDiscoverStore((s) => s.showStatus);
 
+  // From the cached data (not `views`, which change every minute); static table as fallback.
   const cityName = useMemo(() => {
     if (filters.cityId === null) return null;
-    return (
-      buildFilterOptions(views ?? []).cities.find((c) => c.id === filters.cityId)?.name ?? null
+    const fromData = buildFilterOptions(query.data ?? []).cities.find(
+      (c) => c.id === filters.cityId,
     );
-  }, [views, filters.cityId]);
+    return fromData?.name ?? KNOWN_CITIES[filters.cityId]?.name ?? 'your city';
+  }, [query.data, filters.cityId]);
   const showCity = filters.cityId === null;
 
   const openEvent = useCallback((event: EventView) => {
@@ -176,9 +179,7 @@ export function DiscoverScreen() {
         title="No events match your filters"
         message="Try fewer filters or another time window."
         actionLabel="Clear filters"
-        onAction={() =>
-          setFilters({ ...filters, zoneIds: [], types: [], when: 'any', onlyAvailable: false })
-        }
+        onAction={() => setFilters(clearSheetFilters(filters))}
         testID="events-empty-filters"
       />
     );

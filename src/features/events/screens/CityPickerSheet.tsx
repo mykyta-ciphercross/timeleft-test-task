@@ -14,14 +14,15 @@ import { useDiscoverStore } from '../store/discoverStore';
  */
 export function CityPickerSheet() {
   const styles = useThemedStyles(createStyles);
-  const { views } = useEventViews();
+  const { query } = useEventViews();
   const cityId = useDiscoverStore((s) => s.filters.cityId);
   const setCity = useDiscoverStore((s) => s.setCity);
-  const cities = useMemo(() => buildFilterOptions(views ?? []).cities, [views]);
+  const cities = useMemo(() => buildFilterOptions(query.data ?? []).cities, [query.data]);
 
   const choose = (id: number | null) => {
     setCity(id);
     if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   return (

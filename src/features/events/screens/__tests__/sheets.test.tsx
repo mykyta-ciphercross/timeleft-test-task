@@ -43,10 +43,10 @@ describe('FilterSheet (draft → apply)', () => {
 
   it('shows a live result count for the draft and applies only on Apply', async () => {
     await open();
-    expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 3 events');
+    expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 3 upcoming events');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Run, 1' }));
-    expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 1 event');
+    expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 1 upcoming event');
     expect(useDiscoverStore.getState().filters).toEqual(NO_FILTERS); // not applied yet
 
     await fireEvent.press(screen.getByTestId('filters-apply'));
@@ -67,6 +67,20 @@ describe('FilterSheet (draft → apply)', () => {
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Run, 1' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 3 upcoming events');
+  });
+
+  it('Clear keeps the city (it lives in the headline) and resets the rest', async () => {
+    useDiscoverStore.getState().setFilters({ ...NO_FILTERS, cityId: 11, types: ['drink'] });
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear' }));
+    await fireEvent.press(screen.getByTestId('filters-apply'));
+    expect(useDiscoverStore.getState().filters).toEqual({ ...NO_FILTERS, cityId: 11 });
+  });
+
+  it('says "events" without "upcoming" when every status is shown', async () => {
+    useDiscoverStore.getState().toggleAllStatuses();
+    await open();
     expect(screen.getByTestId('filters-apply')).toHaveTextContent('Show 3 events');
   });
 

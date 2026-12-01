@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import {
@@ -12,14 +12,17 @@ import {
   type Theme,
 } from '@/shared/ui';
 
-import { useDiscoverEvents, runDiscoverPipeline } from '../hooks/useDiscoverEvents';
+import { countDiscoverResults } from '../hooks/useDiscoverEvents';
+import { useEventViews } from '../hooks/useEventViews';
 import {
   buildFilterOptions,
-  NO_FILTERS,
+  clearSheetFilters,
+  hasSheetFilters,
   WHEN_LABELS,
   type EventFilters,
   type WhenFilter,
 } from '../selectors/filters';
+import { isAllStatuses } from '../selectors/status';
 import { useDiscoverStore } from '../store/discoverStore';
 
 const WHEN_OPTIONS = Object.keys(WHEN_LABELS) as WhenFilter[];
@@ -29,7 +32,8 @@ const toggle = <T,>(list: readonly T[], value: T) =>
 
 /**
  * Filter bottom sheet (§5.4) with draft state: changes apply only on Apply, Cancel / swipe-down
- * discards, Clear resets the draft. Apply shows the exact result count for the draft.
+ * discards, Clear resets the draft (keeping the city, like the Filters badge). Apply shows the
+ * result count for the draft, computed on a deferred draft without ranking (cheap per tap).
  */
 export function FilterSheet() {
   const { colors } = useTheme();
@@ -38,23 +42,23 @@ export function FilterSheet() {
   const setFilters = useDiscoverStore((s) => s.setFilters);
   const search = useDiscoverStore((s) => s.search);
   const statuses = useDiscoverStore((s) => s.statuses);
-  const sort = useDiscoverStore((s) => s.sort);
-  const { views, now } = useDiscoverEvents();
+  const { query, views, now } = useEventViews();
   const [draft, setDraft] = useState<EventFilters>(applied);
+  const countedDraft = useDeferredValue(draft);
 
-  const options = useMemo(() => buildFilterOptions(views ?? []), [views]);
+  const options = useMemo(() => buildFilterOptions(query.data ?? []), [query.data]);
   const zones = draft.cityId !== null ? (options.zonesByCity.get(draft.cityId) ?? []) : [];
   const resultCount = useMemo(
     () =>
-      views
-        ? runDiscoverPipeline(views, { search, filters: draft, statuses, sort }, now).events.length
-        : 0,
-    [views, search, draft, statuses, sort, now],
+      views ? countDiscoverResults(views, { search, filters: countedDraft, statuses }, now) : 0,
+    [views, search, countedDraft, statuses, now],
   );
+  // Past events are hidden by default (D4): say so, or "Show 0 events" looks like a bug.
+  const noun = `${isAllStatuses(statuses) ? '' : 'upcoming '}${resultCount === 1 ? 'event' : 'events'}`;
 
   const update = (patch: Partial<EventFilters>) => setDraft((d) => ({ ...d, ...patch }));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const isClear = JSON.stringify(draft) === JSON.stringify(NO_FILTERS);
+  const isClear = !hasSheetFilters(draft);
 
   return (
     <SheetLayout
@@ -64,16 +68,16 @@ export function FilterSheet() {
         <Button
           label="Clear"
           variant="text"
-          onPress={() => setDraft(NO_FILTERS)}
+          onPress={() => setDraft(clearSheetFilters(draft))}
           disabled={isClear}
-          accessibilityHint="Resets all filters in this sheet"
+          accessibilityHint="Resets area, type, time and availability filters"
         />
       }
       footer={
         <>
           <Button label="Cancel" variant="outline" onPress={close} style={styles.footerButton} />
           <Button
-            label={`Show ${resultCount} ${resultCount === 1 ? 'event' : 'events'}`}
+            label={`Show ${resultCount} ${noun}`}
             onPress={() => {
               setFilters(draft);
               close();
@@ -84,7 +88,7 @@ export function FilterSheet() {
         </>
       }
     >
-      <Section title="City">
+      <Section title="City" single>
         <Chip
           label="All cities"
           selected={draft.cityId === null}
@@ -131,7 +135,7 @@ export function FilterSheet() {
         ))}
       </Section>
 
-      <Section title="When">
+      <Section title="When" single>
         {WHEN_OPTIONS.map((when) => (
           <Chip
             key={when}
@@ -160,14 +164,25 @@ export function FilterSheet() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+  single,
+}: {
+  title: string;
+  children: React.ReactNode;
+  /** Single choice: announced as a radio group. */
+  single?: boolean;
+}) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.section}>
       <Text variant="bodyStrong" accessibilityRole="header">
         {title}
       </Text>
-      <View style={styles.chips}>{children}</View>
+      <View style={styles.chips} accessibilityRole={single ? 'radiogroup' : undefined}>
+        {children}
+      </View>
     </View>
   );
 }

@@ -50,6 +50,21 @@ export function runDiscoverPipeline(
   };
 }
 
+/**
+ * Result count only (filters → search → status), skipping ranking and counts — cheap enough to
+ * run on every draft change in the filter sheet.
+ */
+export function countDiscoverResults(
+  views: readonly EventView[],
+  { search, filters, statuses }: Omit<DiscoverInput, 'sort'>,
+  now: Date,
+): number {
+  return searchEvents(
+    views.filter((e) => matchesFilters(e, filters, now) && matchesStatuses(e, statuses)),
+    search,
+  ).length;
+}
+
 const EMPTY: DiscoverResult = {
   events: [],
   counts: { all: 0, upcoming: 0, live: 0, past: 0, cancelled: 0 },

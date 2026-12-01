@@ -1,6 +1,6 @@
 import { calendarDaysBetween, weekdayIndex } from '@/shared/lib/formatDate';
 
-import type { EventTone, EventView } from '../domain/types';
+import type { DiningEvent, EventTone, EventView } from '../domain/types';
 
 export type WhenFilter = 'any' | 'today' | 'week' | 'weekend' | 'month';
 
@@ -32,6 +32,15 @@ export const NO_FILTERS: EventFilters = {
   onlyAvailable: false,
 };
 
+/** Same filters with the sheet-only parts reset; the city is kept (it lives in the headline). */
+export const clearSheetFilters = (filters: EventFilters): EventFilters => ({
+  ...NO_FILTERS,
+  cityId: filters.cityId,
+});
+
+/** True when nothing but (optionally) the city is set — what the sheet's Clear would produce. */
+export const hasSheetFilters = (filters: EventFilters) => activeFilterCount(filters) > 0;
+
 /** Calendar-day offsets (from today, device zone) that count as "this weekend". */
 function weekendOffsets(now: Date, timeZone?: string): number[] {
   const today = weekdayIndex(now, timeZone); // 0 = Sunday
@@ -40,6 +49,11 @@ function weekendOffsets(now: Date, timeZone?: string): number[] {
   return [untilSaturday, untilSaturday + 1];
 }
 
+/**
+ * Time windows are calendar days in the DEVICE zone, on purpose: cards and details show device
+ * time (D1), so "Today" in the filter matches "Today" on the card. A Bangkok event at 02:00
+ * local is "Today" for a Madrid user if it is today in Madrid.
+ */
 function matchesWhen(event: EventView, when: WhenFilter, now: Date, timeZone?: string) {
   if (when === 'any') return true;
   if (!event.startsAt) return false; // can't place an undated event in a time window
@@ -111,7 +125,9 @@ const byCountThenName = <T extends { count: number }>(
 ) => b.count - a.count || (a.name ?? a.label ?? '').localeCompare(b.name ?? b.label ?? '');
 
 /** Choices for the filter sheet and city picker, derived from the data (cities/types can change). */
-export function buildFilterOptions(events: readonly EventView[]): FilterOptions {
+export function buildFilterOptions(
+  events: readonly Pick<DiningEvent, 'location' | 'type' | 'typeLabel' | 'tone'>[],
+): FilterOptions {
   const cities = new Map<number, CityOption>();
   const zones = new Map<number, Map<number, ZoneOption>>();
   const types = new Map<string, TypeOption>();
