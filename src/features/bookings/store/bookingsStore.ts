@@ -25,7 +25,17 @@ export const useBookingsStore = create<BookingsState>()(
       cancel: (key) => set((s) => ({ keys: s.keys.filter((k) => k !== key) })),
       clear: () => set({ keys: [] }),
     }),
-    { name: 'bookings/v1', storage: persistStorage, version: 1 },
+    {
+      name: 'bookings/v1',
+      storage: persistStorage,
+      version: 1,
+      // Belt and braces: a booking made before saved data finished loading is kept (union),
+      // not overwritten. The splash screen normally prevents that window entirely.
+      merge: (persisted, current) => {
+        const saved = (persisted as Partial<BookingsState> | undefined)?.keys ?? [];
+        return { ...current, keys: [...new Set([...current.keys, ...saved])] };
+      },
+    },
   ),
 );
 

@@ -9,12 +9,14 @@ import { useBookingsStore } from '../store/bookingsStore';
 
 /**
  * Manage a booking (D16): opened from "Manage" next to "Going ✓". Cancelling asks for
- * confirmation — it's destructive (the spot goes back to others).
+ * confirmation — it's destructive (the spot goes back to others). A key that isn't booked
+ * (stale deep link) shows a plain message instead of a Cancel button.
  */
 export function ManageBookingSheet() {
   const styles = useThemedStyles(createStyles);
   const { key } = useLocalSearchParams<{ key: string }>();
   const { data: event } = useEvent(key);
+  const isBooked = useBookingsStore((s) => (key ? s.keys.includes(key) : false));
   const cancel = useBookingsStore((s) => s.cancel);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/bookings'));
 
@@ -31,6 +33,19 @@ export function ManageBookingSheet() {
       },
     ]);
   };
+
+  if (!isBooked) {
+    return (
+      <SheetLayout title="No booking">
+        <Text variant="body" color="secondary" testID="manage-not-booked">
+          You don&apos;t have a booking for this event.
+        </Text>
+        <View style={styles.actions}>
+          <Button label="Close" variant="outline" onPress={close} />
+        </View>
+      </SheetLayout>
+    );
+  }
 
   return (
     <SheetLayout title="Your booking">

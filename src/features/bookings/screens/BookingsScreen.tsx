@@ -9,15 +9,19 @@ import type { EventView } from '@/features/events/domain/types';
 import { useEventViews } from '@/features/events/hooks/useEventViews';
 import { Screen, StateView, Text, useThemedStyles, type Theme } from '@/shared/ui';
 
-const time = (e: EventView) => e.startsAt?.getTime() ?? Number.POSITIVE_INFINITY;
+/** Dated events by time (ascending or descending), undated ones always last. */
+const byTime = (direction: 1 | -1) => (a: EventView, b: EventView) => {
+  if (!a.startsAt || !b.startsAt) return Number(!a.startsAt) - Number(!b.startsAt);
+  return direction * (a.startsAt.getTime() - b.startsAt.getTime());
+};
 
 /** Upcoming bookings soonest first, then past ones most recent first. */
 export function orderBookings(views: readonly EventView[]) {
   const mine = views.filter((e) => e.isMine);
   const isOver = (e: EventView) => e.status === 'past' || e.status === 'cancelled';
   return {
-    upcoming: mine.filter((e) => !isOver(e)).sort((a, b) => time(a) - time(b)),
-    past: mine.filter(isOver).sort((a, b) => time(b) - time(a)),
+    upcoming: mine.filter((e) => !isOver(e)).sort(byTime(1)),
+    past: mine.filter(isOver).sort(byTime(-1)),
   };
 }
 

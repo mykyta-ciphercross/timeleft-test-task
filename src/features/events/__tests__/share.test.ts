@@ -44,6 +44,18 @@ describe('shareMessage', () => {
     expect(shareMessage(tba, now, 'LINK', fmt)).toBe('Join me for Dinner in 11th, Paris 👉 LINK');
   });
 
+  it('gives the date only when the city time zone is unknown (a bare time would be ambiguous)', () => {
+    const [unknownCity] = makeEvents([
+      {
+        date: '2026-12-13T19:00:00Z',
+        zone: { id: 99, name: 'Centro', city: { id: 99, name: 'Atlantis' } },
+      },
+    ]);
+    expect(shareMessage(unknownCity, now, 'LINK', fmt)).toBe(
+      'Join me for Dinner in Centro, Atlantis on Sunday 13 December 👉 LINK',
+    );
+  });
+
   it('omits the place when unknown (no "in Location TBA")', () => {
     const [nowhere] = makeEvents([{ zone: null, date: null }]);
     expect(shareMessage(nowhere, now, 'LINK', fmt)).toBe('Join me for Dinner 👉 LINK');

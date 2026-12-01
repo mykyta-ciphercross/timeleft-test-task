@@ -20,7 +20,7 @@ export function eventLink(event: Pick<DiningEvent, 'key'>): string {
  * "Join me for Dinner in Le Marais, Paris on Saturday 5 December at 20:30 (Paris time) 👉 <link>"
  *
  * The friend may be in another time zone and reads it later, so the date is absolute and the
- * time is the event's own city time, named. Unknown city zone → sender's time, no suffix.
+ * time is the event's own city time, named. Unknown city zone → date only.
  */
 export function shareMessage(
   event: DiningEvent,
@@ -33,11 +33,12 @@ export function shareMessage(
   const zone = cityTimeZone(event.location?.cityId);
   const cityName = event.location?.cityName;
   const fmt = { locale: options.locale, timeZone: zone };
-  const when = event.startsAt
-    ? ` on ${formatEventDate(event.startsAt, now, fmt)} at ${formatEventTime(event.startsAt, fmt)}${
-        zone && cityName ? ` (${cityName} time)` : ''
-      }`
-    : '';
+  // Without a known city zone a bare clock time would be ambiguous for the friend: date only.
+  const time =
+    event.startsAt && zone
+      ? ` at ${formatEventTime(event.startsAt, fmt)}${cityName ? ` (${cityName} time)` : ''}`
+      : '';
+  const when = event.startsAt ? ` on ${formatEventDate(event.startsAt, now, fmt)}${time}` : '';
   return `Join me for ${event.typeLabel}${place}${when} 👉 ${link}`;
 }
 

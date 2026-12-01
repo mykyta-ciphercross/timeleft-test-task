@@ -231,27 +231,45 @@ function BookingBar({
     <View style={[styles.bookingBar, { paddingBottom: Math.max(bottomInset, 16) }]}>
       {event.isMine ? (
         <View style={styles.bookingRow}>
-          <Button
-            label="Going ✓"
-            variant="outline"
-            onPress={() => {}}
-            accessibilityHint="You booked this event"
-            style={styles.going}
+          {/* A status, not a control: no dead button for screen readers. */}
+          <View
+            style={styles.goingPill}
+            accessible
+            accessibilityLabel={event.status === 'past' ? 'You went to this event' : "You're going"}
             testID="going"
-          />
-          <Button
-            label="Manage"
-            variant="text"
-            onPress={() => router.push({ pathname: '/manage-booking', params: { key: event.key } })}
-            accessibilityHint="Opens booking options"
-            testID="manage-booking"
-          />
+          >
+            <Text variant="bodyStrong">{event.status === 'past' ? 'You went ✓' : 'Going ✓'}</Text>
+          </View>
+          {event.status !== 'past' ? (
+            <Button
+              label="Manage"
+              variant="text"
+              onPress={() =>
+                router.push({ pathname: '/manage-booking', params: { key: event.key } })
+              }
+              accessibilityHint="Opens booking options"
+              testID="manage-booking"
+            />
+          ) : null}
         </View>
       ) : (
         <>
-          <Button label="Book" onPress={onBook} disabled={blocker !== null} testID="book" />
+          <Button
+            label="Book"
+            onPress={onBook}
+            disabled={blocker !== null}
+            accessibilityHint={blocker ? bookingBlockerMessage[blocker] : 'Reserves a spot for you'}
+            testID="book"
+          />
           {blocker ? (
-            <Text variant="meta" color="secondary" align="center" testID="book-blocker">
+            <Text
+              variant="meta"
+              color="secondary"
+              align="center"
+              testID="book-blocker"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            >
               {bookingBlockerMessage[blocker]}
             </Text>
           ) : null}
@@ -321,7 +339,16 @@ const createStyles = ({ colors, radius, size, space, elevation }: Theme) =>
       ...elevation.floating,
     },
     bookingRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-    going: { flex: 1 },
+    goingPill: {
+      flex: 1,
+      minHeight: size.primaryButton,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      borderColor: colors.border.strong,
+      backgroundColor: colors.bg.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     skeletonBubble: {
       width: size.typeBubbleLarge,
       height: size.typeBubbleLarge,

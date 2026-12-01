@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -13,6 +13,8 @@ import { useTheme } from './theme';
 
 const PIECES = 48;
 const DURATION_MS = 1600;
+/** Longest delay + flight: after this the pieces are unmounted. */
+const LIFETIME_MS = DURATION_MS + 200;
 
 interface Piece {
   x: number;
@@ -43,6 +45,14 @@ export function Confetti({ burstKey, extraColor }: { burstKey: number; extraColo
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
+  // Unmount a burst once it's over, so 48 animated views don't linger after the show.
+  const [expiredKey, setExpiredKey] = useState(0);
+  useEffect(() => {
+    if (burstKey === 0) return;
+    const id = setTimeout(() => setExpiredKey(burstKey), LIFETIME_MS);
+    return () => clearTimeout(id);
+  }, [burstKey]);
+  const active = burstKey !== expiredKey ? burstKey : 0;
 
   const pieces = useMemo<Piece[]>(() => {
     const rand = seeded(burstKey + 1);
@@ -59,7 +69,7 @@ export function Confetti({ burstKey, extraColor }: { burstKey: number; extraColo
     }));
   }, [burstKey, width, height, colors.gradient, extraColor]);
 
-  if (burstKey === 0 || reducedMotion) return null;
+  if (active === 0 || reducedMotion) return null;
 
   return (
     <View
@@ -70,13 +80,13 @@ export function Confetti({ burstKey, extraColor }: { burstKey: number; extraColo
       testID="confetti"
     >
       {pieces.map((piece, i) => (
-        <ConfettiPiece key={`${burstKey}-${i}`} piece={piece} height={height} />
+        <ConfettiPiece key={`${active}-${i}`} piece={piece} />
       ))}
     </View>
   );
 }
 
-function ConfettiPiece({ piece, height }: { piece: Piece; height: number }) {
+function ConfettiPiece({ piece }: { piece: Piece }) {
   const t = useSharedValue(0);
 
   useEffect(() => {
@@ -85,13 +95,14 @@ function ConfettiPiece({ piece, height }: { piece: Piece; height: number }) {
 
   const style = useAnimatedStyle(() => {
     const p = t.get();
-    // Up fast, then fall with gravity: a parabola peaking at ~35% of the flight.
-    const rise = 1 - Math.pow((p - 0.35) / 0.65, 2);
+    // Launch from the bottom (0), peak at 35% of the flight (1), then fall back past the start.
+    const height01 = 1 - Math.pow((p - 0.35) / 0.35, 2);
     return {
-      opacity: p < 0.85 ? 1 : (1 - p) / 0.15,
+      // Invisible until its (staggered) launch, fades out at the end.
+      opacity: p === 0 ? 0 : p < 0.85 ? 1 : (1 - p) / 0.15,
       transform: [
         { translateX: piece.drift * p },
-        { translateY: -piece.peak * Math.max(rise, -0.6) },
+        { translateY: -piece.peak * Math.max(height01, -1.5) },
         { rotate: `${piece.rotate * p}deg` },
       ],
     };
@@ -103,7 +114,7 @@ function ConfettiPiece({ piece, height }: { piece: Piece; height: number }) {
         {
           position: 'absolute',
           left: piece.x,
-          top: height - 40,
+          bottom: 24,
           width: piece.size,
           height: piece.round ? piece.size : piece.size * 1.6,
           borderRadius: piece.round ? piece.size / 2 : 2,

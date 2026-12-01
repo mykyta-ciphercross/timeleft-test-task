@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
+import { useBookingsStore } from '@/features/bookings/store/bookingsStore';
+import { usePersistHydrated } from '@/shared/lib/persistHydration';
 import { useColdStartLinkFallback } from '@/shared/lib/useColdStartLinkFallback';
 import { QueryProvider } from '@/shared/query/QueryProvider';
 import { fontAssets, fontFamily, useTheme } from '@/shared/ui';
@@ -21,12 +23,17 @@ export const unstable_settings = {
 // Keep the splash screen up until fonts are ready, so text never flashes in a fallback font.
 SplashScreen.preventAutoHideAsync();
 
+const PERSISTED_STORES = [useBookingsStore];
+
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
+  // Saved data (bookings, prefs, city) loads asynchronously; hide the splash only after it has,
+  // so nothing flashes its default state ("Book" on a booked event, the welcome screen…).
+  const hydrated = usePersistHydrated(...PERSISTED_STORES);
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if ((loaded || error) && hydrated) SplashScreen.hideAsync();
+  }, [loaded, error, hydrated]);
 
   // Always mount the navigator, even before fonts load: the splash screen hides this first frame,
   // and returning null here made Expo Router drop the initial URL of a cold-start deep link.

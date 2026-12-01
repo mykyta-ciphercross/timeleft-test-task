@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -50,6 +51,7 @@ const events = makeEvents([
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (useReducedMotion as jest.Mock).mockReturnValue(false);
   (fetchEvents as jest.Mock).mockResolvedValue(events);
   useBookingsStore.getState().clear(); // before render: no act needed
 });
@@ -65,7 +67,9 @@ describe('Book (D9)', () => {
     await fireEvent.press(await screen.findByTestId('book'));
 
     expect(useBookingsStore.getState().keys).toEqual(['open~1~1']);
-    expect(screen.getByTestId('going')).toBeTruthy();
+    // "Going" is a status, not a dead button
+    expect(screen.getByTestId('going')).toHaveProp('accessibilityLabel', "You're going");
+    expect(screen.queryByRole('button', { name: /Going/ })).toBeNull();
     expect(screen.getByTestId('details-booked')).toHaveTextContent('7 / 20 booked');
     expect(screen.getByText('13 spots left')).toBeTruthy();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
@@ -84,8 +88,12 @@ describe('Book (D9)', () => {
     ['old~1~1', 'This event has ended'],
   ])('%s cannot be booked: "%s"', async (key, reason) => {
     await openDetails(key);
-    expect(await screen.findByTestId('book')).toBeDisabled();
-    expect(screen.getByTestId('book-blocker')).toHaveTextContent(reason);
+    const book = await screen.findByTestId('book');
+    expect(book).toBeDisabled();
+    expect(book).toHaveProp('accessibilityHint', reason); // the reason is announced with the button
+    expect(screen.getByTestId('book-blocker', { includeHiddenElements: true })).toHaveTextContent(
+      reason,
+    );
   });
 
   it('Manage opens the manage sheet for this event', async () => {
@@ -96,6 +104,34 @@ describe('Book (D9)', () => {
       pathname: '/manage-booking',
       params: { key: 'open~1~1' },
     });
+  });
+});
+
+describe('past and stale bookings', () => {
+  it('a past booking shows "You went" and no Manage', async () => {
+    useBookingsStore.getState().book('old~1~1');
+    await openDetails('old~1~1');
+    expect(await screen.findByText('You went ✓')).toBeTruthy();
+    expect(screen.queryByTestId('manage-booking')).toBeNull();
+  });
+
+  it('Manage for a key that is not booked shows a plain message (stale deep link)', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ key: 'open~1~1' });
+    await renderWithQuery(<ManageBookingSheet />);
+    expect(screen.getByTestId('manage-not-booked')).toBeTruthy();
+    expect(screen.queryByTestId('cancel-booking')).toBeNull();
+  });
+});
+
+describe('bookings persistence', () => {
+  it('a booking made before saved data loads is kept (merge, not overwrite)', async () => {
+    useBookingsStore.getState().book('new~1~1');
+    await AsyncStorage.setItem(
+      'bookings/v1',
+      JSON.stringify({ state: { keys: ['saved~1~1'] }, version: 1 }),
+    );
+    await useBookingsStore.persist.rehydrate();
+    expect(useBookingsStore.getState().keys.sort()).toEqual(['new~1~1', 'saved~1~1']);
   });
 });
 
@@ -151,6 +187,22 @@ describe('My bookings (D11)', () => {
     const { upcoming, past } = orderBookings(views);
     expect(upcoming.map((e) => e.id)).toEqual(['b', 'a']);
     expect(past.map((e) => e.id)).toEqual(['d', 'c']);
+  });
+});
+
+describe('Confetti lifecycle', () => {
+  it('unmounts its pieces after the burst', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderWithQuery(<Confetti burstKey={1} />);
+      expect(screen.getByTestId('confetti', hidden)).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(screen.queryByTestId('confetti', hidden)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 
