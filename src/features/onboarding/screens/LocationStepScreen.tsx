@@ -33,10 +33,13 @@ export function LocationStepScreen() {
         setCity(result.cityId, 'gps');
         finishOnboarding(true);
         router.replace('/');
-      } else {
-        // Location on, but no supported city nearby (e.g. the simulator's Cupertino default).
+      } else if (result.kind === 'no-city') {
+        // Located, but no supported city nearby (e.g. the simulator's Cupertino default).
         usePrefsStore.getState().setUseLocation(true);
         router.push({ pathname: '/onboarding/city', params: { reason: 'far' } });
+      } else {
+        // Permission granted but no fix (services off, timeout): don't claim "no events near you".
+        router.push({ pathname: '/onboarding/city', params: { reason: 'unavailable' } });
       }
     } finally {
       setBusy(false);

@@ -8,6 +8,7 @@ import { buildFilterOptions } from '@/features/events/selectors/filters';
 import { useDiscoverStore, type CitySource } from '@/features/events/store/discoverStore';
 import { KNOWN_CITIES } from '@/features/location/cities';
 import {
+  cityWhenStarted,
   detectCity,
   locationPermission,
   requestLocationPermission,
@@ -60,13 +61,23 @@ export function SettingsScreen() {
     return () => sub.remove();
   }, [refreshPermission]);
 
-  const locationOn = useLocation && permission === 'granted';
+  // Until the async permission check returns, trust the saved preference (no off→on flicker).
+  const locationOn = permission === null ? useLocation : useLocation && permission === 'granted';
 
   const applyLocation = async () => {
+    const read = () => {
+      const s = useDiscoverStore.getState();
+      return { cityId: s.filters.cityId, source: s.citySource };
+    };
+    const unchanged = cityWhenStarted(read());
     const result = await detectCity();
-    if (result.kind === 'city') setCity(result.cityId, 'gps');
-    else if (result.kind === 'no-city')
+    if (result.kind === 'city') {
+      if (unchanged(read())) setCity(result.cityId, 'gps');
+    } else if (result.kind === 'no-city') {
       Alert.alert('No events near you yet', 'Your city stays as it is. You can pick one below.');
+    } else {
+      Alert.alert("Couldn't get your location", 'Your city stays as it is. Try again later.');
+    }
   };
 
   const onToggle = async (next: boolean) => {
@@ -147,10 +158,8 @@ export function SettingsScreen() {
 
         <Card style={styles.card}>
           <PressableScale
-            onPress={() => {
-              replayWelcome();
-              router.replace('/onboarding/welcome');
-            }}
+            // The tabs gate redirects to the welcome screen once `onboarded` is false.
+            onPress={replayWelcome}
             accessibilityRole="button"
             accessibilityLabel="Replay welcome"
             accessibilityHint="Shows the welcome screens again"

@@ -65,6 +65,17 @@ describe('routing', () => {
     expect(screen).toHavePathname('/onboarding/welcome');
   });
 
+  it('does not redirect before saved prefs have loaded (returning users never see welcome)', async () => {
+    usePrefsStore.setState({ onboarded: false });
+    const spy = jest.spyOn(usePrefsStore.persist, 'hasHydrated').mockReturnValue(false);
+    try {
+      await render('/');
+      expect(screen).not.toHavePathname('/onboarding/welcome');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('deep links to an event skip onboarding', async () => {
     usePrefsStore.setState({ onboarded: false });
     await render('/event/evt_1~1~1');

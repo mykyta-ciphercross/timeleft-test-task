@@ -23,6 +23,7 @@ jest.mock('@/features/location/location', () => ({
   detectCity: jest.fn(),
   locationPermission: jest.fn(),
   requestLocationPermission: jest.fn(),
+  cityWhenStarted: jest.requireActual('@/features/location/location').cityWhenStarted,
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -83,6 +84,20 @@ describe('Location step (D8)', () => {
     expect(usePrefsStore.getState().useLocation).toBe(true);
   });
 
+  it('granted but no fix (services off / timeout) → honest message, location not turned on', async () => {
+    request.mockResolvedValue('granted');
+    detect.mockResolvedValue({ kind: 'unavailable' });
+    await renderWithQuery(<LocationStepScreen />);
+    await fireEvent.press(screen.getByTestId('use-location'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/onboarding/city',
+        params: { reason: 'unavailable' },
+      }),
+    );
+    expect(usePrefsStore.getState().useLocation).toBe(false);
+  });
+
   it('"Choose a city" skips the permission prompt entirely', async () => {
     await renderWithQuery(<LocationStepScreen />);
     await fireEvent.press(screen.getByTestId('choose-city'));
@@ -92,6 +107,14 @@ describe('Location step (D8)', () => {
 });
 
 describe('City step (D8)', () => {
+  it('replaying the welcome keeps the city chosen earlier', async () => {
+    useDiscoverStore.getState().setCity(11, 'manual');
+    await renderWithQuery(<CityStepScreen />);
+    expect(screen.getByTestId('onboarding-city-11')).toBeSelected();
+    await fireEvent.press(screen.getByTestId('city-continue'));
+    expect(useDiscoverStore.getState().citySource).toBe('manual');
+  });
+
   it('Paris is preselected; Continue saves it as the default and finishes', async () => {
     await renderWithQuery(<CityStepScreen />);
     expect(screen.getByTestId(`onboarding-city-${DEFAULT_CITY_ID}`)).toBeSelected();
@@ -135,6 +158,27 @@ describe('cold-start re-check (D8)', () => {
     expect(useDiscoverStore.getState().filters.cityId).toBe(1);
   });
 
+  it('a manual city change made while the lookup runs wins over the late GPS result', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    useDiscoverStore.getState().setCity(1, 'gps');
+    let resolve!: (r: { kind: 'city'; cityId: number }) => void;
+    detect.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderHook(() => useLocationRecheck());
+    await waitFor(() => expect(detect).toHaveBeenCalled());
+    useDiscoverStore.getState().setCity(11, 'manual'); // user picks London meanwhile
+    resolve({ kind: 'city', cityId: 4 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(useDiscoverStore.getState().filters.cityId).toBe(11);
+  });
+
+  it('does not run right after a first-time onboarding (only for returning users)', async () => {
+    usePrefsStore.setState({ onboarded: false, useLocation: false });
+    const { rerender } = await renderHook(() => useLocationRecheck());
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    await rerender({});
+    expect(detect).not.toHaveBeenCalled();
+  });
+
   it('does nothing when location is off', async () => {
     usePrefsStore.setState({ onboarded: true, useLocation: false });
     await renderHook(() => useLocationRecheck());
@@ -168,6 +212,13 @@ describe('Settings (§5.6)', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it('shows the saved switch state immediately, before the permission check returns', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    permission.mockReturnValue(new Promise(() => {})); // never resolves
+    await renderWithQuery(<SettingsScreen />);
+    expect(screen.getByTestId('location-switch')).toHaveProp('value', true);
+  });
+
   it('turning location off stops using it', async () => {
     usePrefsStore.setState({ onboarded: true, useLocation: true });
     permission.mockResolvedValue('granted');
@@ -182,8 +233,7 @@ describe('Settings (§5.6)', () => {
     permission.mockResolvedValue('granted');
     await renderWithQuery(<SettingsScreen />);
     await fireEvent.press(screen.getByTestId('replay-welcome'));
-    expect(usePrefsStore.getState().onboarded).toBe(false);
-    expect(router.replace).toHaveBeenCalledWith('/onboarding/welcome');
+    expect(usePrefsStore.getState().onboarded).toBe(false); // the tabs gate does the redirect
   });
 
   it('shows where the city came from', async () => {

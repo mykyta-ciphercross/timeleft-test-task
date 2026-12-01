@@ -17,6 +17,7 @@ export const DEFAULT_CITY_ID = 1; // Paris
 const SUBTITLES: Record<string, string> = {
   denied: 'No problem — pick a city instead. You can turn location on later in Settings.',
   far: "We don't have events near you yet. Pick a city to browse.",
+  unavailable: "We couldn't get your location right now. Pick a city instead.",
 };
 
 /**
@@ -30,7 +31,10 @@ export function CityStepScreen() {
   const setCity = useDiscoverStore((s) => s.setCity);
   const finishOnboarding = usePrefsStore((s) => s.finishOnboarding);
   const useLocation = usePrefsStore((s) => s.useLocation);
-  const [selected, setSelected] = useState<number | null>(DEFAULT_CITY_ID);
+  // Replaying the welcome keeps a city chosen earlier; a first launch starts on Paris.
+  const [selected, setSelected] = useState<number | null>(
+    () => useDiscoverStore.getState().filters.cityId ?? DEFAULT_CITY_ID,
+  );
 
   const cities = useMemo(() => {
     const fromData = data ? buildFilterOptions(data).cities : [];
@@ -44,7 +48,10 @@ export function CityStepScreen() {
   }, [data]);
 
   const finish = () => {
-    setCity(selected, selected === DEFAULT_CITY_ID ? 'default' : 'manual');
+    const current = useDiscoverStore.getState();
+    if (selected !== current.filters.cityId || current.citySource === null) {
+      setCity(selected, selected === DEFAULT_CITY_ID ? 'default' : 'manual');
+    }
     finishOnboarding(reason === 'far' ? useLocation : false);
     router.replace('/');
   };

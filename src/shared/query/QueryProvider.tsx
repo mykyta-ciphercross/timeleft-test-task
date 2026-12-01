@@ -22,6 +22,8 @@ let managersReady = false;
 export function setupQueryManagers() {
   if (managersReady) return;
   managersReady = true;
+  // Web (incl. server rendering) keeps TanStack's built-in browser online detection.
+  if (Platform.OS === 'web') return;
 
   onlineManager.setEventListener((setOnline) => {
     isDeviceOffline().then((offline) => setOnline(!offline));

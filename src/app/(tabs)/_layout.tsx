@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
 import { usePrefsStore } from '@/features/onboarding/prefsStore';
+import { usePersistHydrated } from '@/shared/lib/persistHydration';
 import { fontFamily, Icon, useTheme, type IconName } from '@/shared/ui';
 
 const tab = (title: string, icon: IconName) => ({
@@ -12,9 +13,12 @@ const tab = (title: string, icon: IconName) => ({
 export default function TabLayout() {
   const { colors } = useTheme();
   const onboarded = usePrefsStore((s) => s.onboarded);
+  const prefsLoaded = usePersistHydrated(usePrefsStore);
 
   // First launch (D8). Lives here, not in the root, so deep links to an event skip onboarding.
-  // The splash screen stays up until prefs have loaded, so returning users never see a flash.
+  // Decide only once saved prefs have loaded — before that `onboarded` is its default (false)
+  // and returning users would be sent to the welcome screen. The splash covers this moment.
+  if (!prefsLoaded) return null;
   if (!onboarded) return <Redirect href="/onboarding/welcome" />;
 
   return (
