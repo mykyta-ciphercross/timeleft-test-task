@@ -19,6 +19,25 @@ describe('calendarDaysBetween', () => {
     // …but in New York both are still 1 Dec
     expect(calendarDaysBetween(late, afterMidnight, 'America/New_York')).toBe(0);
   });
+
+  it('is not fooled by non-Gregorian device locales (Hijri, Persian, Arabic-Indic digits)', () => {
+    const realFormat = Intl.DateTimeFormat;
+    const spy = jest
+      .spyOn(Intl, 'DateTimeFormat')
+      .mockImplementation((locale, options) => new realFormat(locale ?? 'ar-SA', options));
+    try {
+      // 31 Dec → 1 Jan crosses a Gregorian month and year boundary
+      expect(
+        calendarDaysBetween(
+          new Date('2026-12-31T12:00:00Z'),
+          new Date('2027-01-01T12:00:00Z'),
+          'Europe/Paris',
+        ),
+      ).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('formatEventDay', () => {

@@ -78,8 +78,10 @@ describe('normaliseEvent: incomplete events', () => {
     expect(event.isIncomplete).toBe(true);
   });
 
-  it('unparseable date', () => {
-    expect(normalise({ date: 'next tuesday' }).issues).toContain('date-missing');
+  it('unparseable date is reported separately from a missing one', () => {
+    const event = normalise({ date: 'next tuesday' });
+    expect(event.issues).toEqual(['date-invalid']);
+    expect(event.isIncomplete).toBe(true);
   });
 
   it('missing zone', () => {

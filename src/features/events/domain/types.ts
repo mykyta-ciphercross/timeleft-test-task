@@ -17,6 +17,7 @@ export type EventIssue =
   | 'type-missing'
   | 'type-unknown'
   | 'date-missing'
+  | 'date-invalid'
   | 'location-missing'
   | 'city-missing'
   | 'zone-name-missing'

@@ -8,14 +8,16 @@ import Animated, {
 
 import { useTheme } from './theme';
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
+  /** Applied to the Pressable itself, so layout props (flex, margin, alignSelf…) work. */
   style?: StyleProp<ViewStyle>;
 }
 
 /** Pressable that shrinks slightly while pressed (design-system §3 Motion). */
 export function PressableScale({
   style,
-  children,
   onPressIn,
   onPressOut,
   disabled,
@@ -32,10 +34,11 @@ export function PressableScale({
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       {...rest}
       disabled={disabled}
       accessibilityState={{ disabled: !!disabled, ...rest.accessibilityState }}
+      style={[style, animatedStyle]}
       onPressIn={(e) => {
         animateTo(motion.pressScale);
         onPressIn?.(e);
@@ -44,12 +47,6 @@ export function PressableScale({
         animateTo(1);
         onPressOut?.(e);
       }}
-    >
-      {(state) => (
-        <Animated.View style={[style, animatedStyle]}>
-          {typeof children === 'function' ? children(state) : children}
-        </Animated.View>
-      )}
-    </Pressable>
+    />
   );
 }

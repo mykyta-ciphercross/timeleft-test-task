@@ -43,9 +43,16 @@ export function isValidTimeZone(timeZone: string | undefined | null): timeZone i
 
 const zoneOrDevice = (timeZone?: string) => (isValidTimeZone(timeZone) ? timeZone : undefined);
 
-/** Calendar date (y, m, d) of an instant as seen in a time zone. */
+/**
+ * Calendar date (y, m, d) of an instant as seen in a time zone.
+ * Pinned to the Gregorian calendar and Latin digits: with the device locale, ar-SA (Hijri),
+ * fa-IR (Persian) or Arabic-Indic digits would make the numbers wrong or NaN.
+ */
 function calendarDay(date: Date, timeZone?: string) {
   const parts = formatter({
+    locale: 'en-US',
+    calendar: 'gregory',
+    numberingSystem: 'latn',
     timeZone: zoneOrDevice(timeZone),
     year: 'numeric',
     month: 'numeric',

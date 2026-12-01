@@ -1,6 +1,7 @@
 import { normaliseText } from '@/shared/lib/normaliseText';
 
 import type { RawEvent } from './schema';
+import { KNOWN_SERVER_STATUSES } from './status';
 import type { DiningEvent, EventIssue, EventKey, EventLocation, EventTone } from './types';
 
 const KNOWN_TYPES: Record<string, { label: string; tone: EventTone }> = {
@@ -8,9 +9,6 @@ const KNOWN_TYPES: Record<string, { label: string; tone: EventTone }> = {
   drink: { label: 'Drinks', tone: 'drink' },
   run: { label: 'Run', tone: 'run' },
 };
-
-/** Statuses the server is known to send (plus `live`, mentioned in the brief). */
-const KNOWN_SERVER_STATUSES = new Set(['upcoming', 'live', 'past', 'cancelled']);
 
 const FALLBACK_TYPE = 'event';
 
@@ -40,9 +38,13 @@ function normaliseType(raw: string | null | undefined, issues: EventIssue[]) {
 }
 
 function normaliseDate(raw: string | null | undefined, issues: EventIssue[]): Date | null {
-  const time = raw ? Date.parse(raw) : NaN;
-  if (Number.isNaN(time)) {
+  if (!raw?.trim()) {
     issues.push('date-missing');
+    return null;
+  }
+  const time = Date.parse(raw);
+  if (Number.isNaN(time)) {
+    issues.push('date-invalid');
     return null;
   }
   return new Date(time);
@@ -83,8 +85,10 @@ function normaliseServerStatus(raw: string | null | undefined, issues: EventIssu
   return status;
 }
 
+/** §5.7: no date, no location or city, no usable capacity or booked count. */
 const INCOMPLETE_ISSUES: readonly EventIssue[] = [
   'date-missing',
+  'date-invalid',
   'location-missing',
   'city-missing',
   'booked-missing',

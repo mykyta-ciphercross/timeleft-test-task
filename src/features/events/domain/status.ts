@@ -1,5 +1,13 @@
 import type { DiningEvent, EventStatus } from './types';
 
+/** Statuses the server is known to send (plus `live`, mentioned in the brief). */
+export const KNOWN_SERVER_STATUSES: ReadonlySet<string> = new Set([
+  'upcoming',
+  'live',
+  'past',
+  'cancelled',
+]);
+
 /**
  * How long an event counts as "live" after it starts.
  * ASSUMPTION — the API gives no duration. 2 h is a middle ground between a run (~1 h)
@@ -34,7 +42,7 @@ export function resolveStatus(
  */
 export function isStatusDisagreement(serverStatus: string | null, computed: EventStatus): boolean {
   if (!serverStatus || computed === 'unknown') return false;
-  if (!['upcoming', 'live', 'past', 'cancelled'].includes(serverStatus)) return false;
+  if (!KNOWN_SERVER_STATUSES.has(serverStatus)) return false;
   if (serverStatus === 'upcoming' && computed === 'live') return false;
   return serverStatus !== computed;
 }

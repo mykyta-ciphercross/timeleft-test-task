@@ -64,7 +64,7 @@ Out of scope: real booking, auth, a backend, analytics, i18n beyond locale-aware
 | D3 | Summary | Reflects what's on screen. Each status count uses every filter **except** status, so "Past 280" stays visible while past events are hidden. Tapping a chip toggles that status. "All" selects every status. | ✅ |
 | D4 | Past events | Hidden by default. Two ways back: the Past chip, or the "Show past events (N)" button at the end of the list. | ✅ |
 | D5 | Missing event on deep link | "Oops, this event isn't available" + a **Discover events** button. Skeleton while data loads. | ✅ |
-| D6 | Over-booked and incomplete events | Over-booked counts as **Full**. "Incomplete" events (no date, no location, or capacity ≤ 0) go **after all complete events, whatever the sort**, and stay searchable. See §5.7. | ✅ |
+| D6 | Over-booked and incomplete events | Over-booked counts as **Full**. "Incomplete" events (no or invalid date, no location or city, capacity ≤ 0, or no booked count; §5.7) go **after all complete events, whatever the sort**, and stay searchable. See §5.7. | ✅ |
 | D7 | Link format | `Linking.createURL`: `exp://…/--/event/<key>` in Expo Go, `timelefttesttask://event/<key>` in a dev build | ✅ |
 | D8 | Default city | Onboarding: welcome → location explanation → system prompt. GPS city is saved and **checked again at every cold start** while permission is granted and the Settings switch is on. Denied or no nearby city → city picker with **Paris** preselected. Details in §5.1. | ✅ |
 | D9 | Booking | Book → confetti + haptic → **"Going ✓"**. The fill bar updates straight away (booked + 1). Disabled for full, live, past, cancelled or incomplete events. Nothing is sent to a server. | ✅ |
