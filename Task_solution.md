@@ -370,7 +370,7 @@ All installed with `npx expo install`. SDK 58 versions come from `node_modules/e
 | Location | `expo-location` ~58.0.23 | In Expo Go. Foreground, one-shot only. |
 | Haptics | `expo-haptics` | Book feedback |
 | Confetti | Our own small Reanimated component | Reanimated 4.7 is already installed |
-| Dates | `Intl.DateTimeFormat` (Hermes) | Device time with default options is safe. The IANA `timeZone` option isn't documented for Hermes, so spike it. Fallback: `@formatjs/intl-datetimeformat` + tz data. Always set `hourCycle`. |
+| Dates | `Intl.DateTimeFormat` (Hermes), wrapped in `shared/lib/formatDate.ts` | **Spike (M1, Hermes on iOS):** the IANA `timeZone` option works, an unknown zone **throws** (guarded with `isValidTimeZone`), `formatToParts` works, and **`Intl.RelativeTimeFormat` is missing**, so "Today"/"Tomorrow" are our own code. Device time follows the locale's 12/24 h setting. No polyfill needed. Android not spiked yet (milestone 9). |
 | Icons | `expo-symbols` (template) / `@expo/vector-icons` | Tab and type icons |
 | Fonts | `expo-font` (template) + `@expo-google-fonts/newsreader` + `@expo-google-fonts/inter` | Open-licence lookalikes of the Timeleft brand fonts (design-system §2). Loaded at runtime, which works in Expo Go. The splash screen stays up until they're ready. |
 | Gradient | `expo-linear-gradient` | Brand gradient for the onboarding progress bar. In Expo Go. |
@@ -400,7 +400,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 | Sticky footer in a native sheet on both platforms | Spike at the start of milestone 5. Fallback `@expo/ui`. Last resort: a full-screen modal route with the same footer. |
 | Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. |
 | Custom-scheme links aren't tappable in many messengers | Fine for the test (D7). The README describes the universal-link path (`associatedDomains` + AASA + a dev build; impossible in Expo Go). |
-| Hermes `Intl` time-zone support | Spike in milestone 1. FormatJS fallback. Tests use a fixed locale and `TZ`. |
+| Hermes `Intl` time-zone support | ✅ Spiked in M1 on iOS: works (see §7). Android still to check in M9. FormatJS polyfill stays the fallback. Tests pin locale and zone. |
 | Expo Go ignores our location purpose string | Documented in the README. A dev build shows ours. |
 | The added scope (onboarding, bookings, settings) eats into core time | The Must milestones come first (§10). Each Should item is self-contained. |
 | `Stack.Protected` API in SDK 58 | Check the v58 docs. Fallback: `<Redirect>` in the root layout. |
@@ -409,7 +409,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 
 **Must**
 0. ✅ Hygiene: move to `src/app` (D18), clean the template, ESLint/Prettier, Jest 30 + RNTL 14, path alias. Theme tokens + fonts + base UI primitives (`docs/design-system.md`). Connect the GitHub remote (the user is creating the repo).
-1. Domain: types, zod schema, `normalise`, composite key, `resolveStatus`, availability, `reportDataIssue`, with unit tests. Spike Hermes `Intl`.
+1. ✅ Domain: types, zod schema, `normalise`, composite key, `resolveStatus`, availability, data-issue report, with unit tests. Spike Hermes `Intl`. The real 1,200-event snapshot runs through the pipeline in a test and matches `anomalies.json` exactly.
 2. Data: `fetchEvents` with typed errors, query provider, AppState/network wiring, `useNow`.
 3. Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
 4. Search + status summary chips + ranking + sort sheet.
