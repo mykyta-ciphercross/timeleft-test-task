@@ -7,13 +7,35 @@ import { formatEventDate, formatEventTime, type FormatOptions } from '@/shared/l
 import type { DiningEvent } from './domain/types';
 import { locationLabel } from './presentation';
 
+/** Public HTTPS landing page (GitHub Pages, source in `site/`). */
+export const SHARE_BASE_URL = 'https://mykyta-ciphercross.github.io/timeleft-test-task/';
+
+/** The app's own deep-link scheme (app.json `scheme`). */
+export const APP_SCHEME = 'timelefttesttask://';
+
 /**
- * Deep link to one event (D7). `createURL` picks the right form per environment:
+ * In-app link to one event. `createURL` picks the right form per environment:
  * `exp://<host>:8081/--/event/<key>` in Expo Go, `timelefttesttask://event/<key>` in a build.
- * The composite key (D12) makes the link unambiguous even for duplicated server ids.
+ * The composite key (D12) makes it unambiguous even for duplicated server ids.
+ */
+export function appLink(event: Pick<DiningEvent, 'key'>): string {
+  return Linking.createURL(`/event/${encodeURIComponent(event.key)}`);
+}
+
+/**
+ * Shareable HTTPS link (D7): `https://…/e/?k=<key>`. Custom-scheme links aren't tappable in many
+ * messengers; an https link always is. The landing page then opens the app.
+ *
+ * In Expo Go / dev the in-app link isn't the production scheme (it points at the sender's dev
+ * server), so it's carried along as `app=`. The page only follows it for a local-network dev
+ * server and the same key (site/e/app-link.js), never an arbitrary host. Built by hand: Hermes'
+ * URL has no writable searchParams.
  */
 export function eventLink(event: Pick<DiningEvent, 'key'>): string {
-  return Linking.createURL(`/event/${encodeURIComponent(event.key)}`);
+  const inApp = appLink(event);
+  const params = [`k=${encodeURIComponent(event.key)}`];
+  if (!inApp.startsWith(APP_SCHEME)) params.push(`app=${encodeURIComponent(inApp)}`);
+  return `${SHARE_BASE_URL}e/?${params.join('&')}`;
 }
 
 /**

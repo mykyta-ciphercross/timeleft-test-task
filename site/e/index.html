@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Join me on Timeleft</title>
+    <meta property="og:title" content="Join me for a Timeleft event" />
+    <meta
+      property="og:description"
+      content="Dinners, drinks and runs with new people. Open the event in the app."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Non-blocking: the page shows at once with system fonts, then swaps to the brand fonts. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,600&display=swap"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript
+      ><link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,600&display=swap"
+    /></noscript>
+    <style>
+      :root {
+        --canvas: #f7f3ed;
+        --surface: #ffffff;
+        --text: #000000;
+        --muted: #6e6a64;
+        --button: #080808;
+        --on-button: #ffffff;
+        --track: #efeae0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #14120f;
+          --surface: #201d19;
+          --text: #f7f3ed;
+          --muted: #a39e96;
+          --button: #f7f3ed;
+          --on-button: #080808;
+          --track: #2e2a25;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: Inter, system-ui, sans-serif;
+        display: flex;
+        justify-content: center;
+      }
+      main {
+        width: 100%;
+        max-width: 480px;
+        padding: 48px 16px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .bar {
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #f4ca42, #f57e10, #ff86ac);
+      }
+      h1 {
+        font-family: Newsreader, Georgia, serif;
+        font-weight: 300;
+        font-size: 40px;
+        line-height: 1.1;
+        margin: 0;
+        letter-spacing: -0.5px;
+      }
+      h1 em {
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .button {
+        display: block;
+        text-align: center;
+        text-decoration: none;
+        background: var(--button);
+        color: var(--on-button);
+        font-weight: 600;
+        font-size: 16px;
+        padding: 18px 24px;
+        border-radius: 999px;
+      }
+      code {
+        font-size: 13px;
+        background: var(--track);
+        padding: 2px 6px;
+        border-radius: 6px;
+        word-break: break-all;
+      }
+      .hint {
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="bar" aria-hidden="true"></div>
+      <h1>You're invited to <em>meet new people</em></h1>
+      <p>
+        A friend shared a Timeleft event with you. Open it in the app to see the details and book a
+        seat.
+      </p>
+      <div class="card">
+        <a id="open" class="button" href="#">Open in the app</a>
+        <p class="hint" id="ref"></p>
+        <p class="hint" id="dev" hidden></p>
+      </div>
+      <p class="hint" id="invalid" hidden>
+        This link looks incomplete. Ask your friend to share the event again.
+      </p>
+    </main>
+    <script src="app-link.js"></script>
+    <script>
+      (function () {
+        var link = window.resolveAppLink(window.location.search);
+        var open = document.getElementById('open');
+        if (!link) {
+          open.hidden = true;
+          document.getElementById('invalid').hidden = false;
+          return;
+        }
+        open.href = link.url;
+        // textContent, never innerHTML: the key comes from the URL.
+        document.getElementById('ref').textContent = 'Event reference: ' + link.key;
+        if (link.dev) {
+          var dev = document.getElementById('dev');
+          dev.textContent =
+            'Shared from a development build: this opens Expo Go on the dev server at ' +
+            link.host +
+            ', which must be running on your network.';
+          dev.hidden = false;
+        }
+        // No automatic redirect: without the app installed, Safari shows an "invalid address"
+        // alert. One tap on the button is the way in.
+      })();
+    </script>
+  </body>
+</html>
