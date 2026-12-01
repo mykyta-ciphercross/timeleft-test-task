@@ -1,12 +1,13 @@
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { KNOWN_CITIES } from '@/features/location/cities';
 import {
   Button,
   Chip,
+  FadeInView,
   Icon,
   Screen,
   SearchField,
@@ -24,6 +25,7 @@ import { StatusSummary } from '../components/StatusSummary';
 import type { EventView } from '../domain/types';
 import { useDiscoverEvents } from '../hooks/useDiscoverEvents';
 import { useManualRefresh } from '../hooks/useEventViews';
+import { useOnChange, useResultsTransition } from '../hooks/useResultsTransition';
 import { buildFilterOptions, clearSheetFilters } from '../selectors/filters';
 import { SORT_LABELS } from '../selectors/rank';
 import { useDiscoverStore } from '../store/discoverStore';
@@ -60,11 +62,22 @@ export function DiscoverScreen() {
     router.push({ pathname: '/event/[key]', params: { key: event.key } });
   }, []);
 
+  // Results transition: cards fade in whenever what's shown changes (search, filters, status,
+  // sort); changing the controls also scrolls back to the top so the new results are in view.
+  const listRef = useRef<FlashListRef<EventView>>(null);
+  const controlsKey = `${sort}|${statuses.join()}|${JSON.stringify(filters)}`;
+  const resultsKey = `${appliedSearch.trim()}|${controlsKey}`;
+  const fade = useResultsTransition(resultsKey);
+  // New results start at the top, so the fade plays on the first rows, not wherever you were.
+  useOnChange(resultsKey, () => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+
   const renderItem = useCallback(
     ({ item }: { item: EventView }) => (
-      <EventCard event={item} now={now} showCity={showCity} onPress={openEvent} />
+      <FadeInView progress={fade}>
+        <EventCard event={item} now={now} showCity={showCity} onPress={openEvent} />
+      </FadeInView>
     ),
-    [now, showCity, openEvent],
+    [fade, now, showCity, openEvent],
   );
 
   const hasData = query.data !== undefined;
@@ -209,6 +222,7 @@ export function DiscoverScreen() {
   return (
     <Screen>
       <FlashList
+        ref={listRef}
         data={events}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
