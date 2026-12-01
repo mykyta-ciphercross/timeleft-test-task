@@ -4,7 +4,7 @@
  */
 import { formatEventDay, formatEventTime, type FormatOptions } from '@/shared/lib/formatDate';
 
-import type { Availability, BookingBlocker, EventView } from './domain/types';
+import type { Availability, BookingBlocker, DiningEvent, EventView } from './domain/types';
 
 export function availabilityLabel(availability: Availability): string {
   switch (availability.kind) {
@@ -34,7 +34,7 @@ export function eventBadge(view: EventView): { label: string; tone: BadgeTone } 
 }
 
 /** "Le Marais" when a city is selected, "Le Marais, Paris" across all cities. */
-export function locationLabel(view: EventView, withCity: boolean): string {
+export function locationLabel(view: Pick<DiningEvent, 'location'>, withCity: boolean): string {
   const zone = view.location?.zoneName;
   const city = view.location?.cityName;
   if (!zone && !city) return 'Location TBA';

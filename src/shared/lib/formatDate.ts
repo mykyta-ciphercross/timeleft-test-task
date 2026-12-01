@@ -92,6 +92,20 @@ export function formatEventDay(date: Date, now: Date, options: FormatOptions = {
   }).format(date);
 }
 
+/** Absolute date, never relative — for text read later (sharing): "Saturday 5 December". */
+export function formatEventDate(date: Date, now: Date, options: FormatOptions = {}): string {
+  const timeZone = zoneOrDevice(options.timeZone);
+  const sameYear = calendarDay(date, timeZone).year === calendarDay(now, timeZone).year;
+  return formatter({
+    locale: options.locale,
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).format(date);
+}
+
 /** Clock time in the locale's own 12/24 h convention, e.g. "20:30" or "8:30 PM". */
 export function formatEventTime(date: Date, options: FormatOptions = {}): string {
   return formatter({

@@ -33,7 +33,7 @@ const keyExtractor = (event: EventView) => event.key;
 export function DiscoverScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const { query, now, views, events, counts, isSearching, activeFilters, appliedSearch } =
+  const { query, now, events, counts, isSearching, activeFilters, appliedSearch } =
     useDiscoverEvents();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
   const search = useDiscoverStore((s) => s.search);

@@ -398,7 +398,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 | Risk | Mitigation |
 |---|---|
 | Sticky footer in a native sheet on both platforms | ✅ Resolved in M5: the fixed-detent `formSheet` cut off the title on iOS, so long sheets use the planned fallback, a `modal` route (native page sheet on iOS) with our own pinned footer. Check Android in M9. |
-| Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. |
+| Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. **M6 finding:** on a cold start Expo Go receives the right initial URL but the router opens `/`; `useColdStartLinkFallback` navigates once in that case (no-op in builds). Warm links work natively. |
 | Custom-scheme links aren't tappable in many messengers | Fine for the test (D7). The README describes the universal-link path (`associatedDomains` + AASA + a dev build; impossible in Expo Go). |
 | Hermes `Intl` time-zone support | ✅ Spiked in M1 on iOS: works (see §7). Android still to check in M9. FormatJS polyfill stays the fallback. Tests pin locale and zone. |
 | Expo Go ignores our location purpose string | Documented in the README. A dev build shows ours. |
@@ -414,7 +414,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 3. ✅ Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
 4. ✅ Search + status summary chips + ranking + sort sheet.
 5. ✅ Filter sheet with draft/apply/clear/cancel, headline city picker. Long sheets became modal page sheets (see §7).
-6. Details + share + deep link + not found (routing tests).
+6. ✅ Details + share + deep link + not found (routing tests). Includes an Expo Go cold-start link fallback (§9).
 
 **Should**
 7. Bookings: store, Book + confetti + haptics + fill bar update, My bookings tab.

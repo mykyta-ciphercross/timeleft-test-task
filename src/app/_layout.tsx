@@ -5,8 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
+import { useColdStartLinkFallback } from '@/shared/lib/useColdStartLinkFallback';
 import { QueryProvider } from '@/shared/query/QueryProvider';
-import { fontAssets, useTheme } from '@/shared/ui';
+import { fontAssets, fontFamily, useTheme } from '@/shared/ui';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -27,9 +28,9 @@ export default function RootLayout() {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
 
+  // Always mount the navigator, even before fonts load: the splash screen hides this first frame,
+  // and returning null here made Expo Router drop the initial URL of a cold-start deep link.
   // On a font error we still render: system fonts are an acceptable fallback.
-  if (!loaded && !error) return null;
-
   return (
     <QueryProvider>
       <RootNavigator />
@@ -68,6 +69,7 @@ function modalSheetOptions(backgroundColor: string) {
 }
 
 function RootNavigator() {
+  useColdStartLinkFallback();
   const theme = useTheme();
   const { colors } = theme;
 
@@ -93,6 +95,16 @@ function RootNavigator() {
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg.canvas } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="event/[key]"
+          options={{
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: colors.text.primary,
+            headerStyle: { backgroundColor: colors.bg.canvas },
+            headerTitleStyle: { fontFamily: fontFamily.sansMedium, fontSize: 15 },
+          }}
+        />
         <Stack.Screen name="sort" options={sheetOptions(colors.bg.canvas, 'fitToContents')} />
         <Stack.Screen name="filters" options={modalSheetOptions(colors.bg.canvas)} />
         <Stack.Screen name="city-picker" options={modalSheetOptions(colors.bg.canvas)} />
