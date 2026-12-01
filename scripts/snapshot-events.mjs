@@ -23,7 +23,10 @@ const now = new Date();
 
 await mkdir(join(OUT, 'by-status'), { recursive: true });
 const write = (file, data) =>
-  writeFile(join(OUT, file), typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n');
+  writeFile(
+    join(OUT, file),
+    typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n',
+  );
 
 // --- split by status -------------------------------------------------------
 const byStatus = {};
@@ -31,7 +34,8 @@ for (const e of events) {
   const key = typeof e.status === 'string' && e.status ? e.status : 'missing';
   (byStatus[key] ??= []).push(e);
 }
-for (const list of Object.values(byStatus)) list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+for (const list of Object.values(byStatus))
+  list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
 // --- anomalies --------------------------------------------------------------
 const anomalies = {
@@ -56,7 +60,8 @@ for (const e of events) {
   seen.set(id, (seen.get(id) ?? 0) + 1);
   const date = typeof e.date === 'string' ? new Date(e.date) : null;
   if (!e.status) anomalies.status_missing.push(id);
-  if (e.status === 'upcoming' && date && date < now) anomalies.status_upcoming_but_date_passed.push(id);
+  if (e.status === 'upcoming' && date && date < now)
+    anomalies.status_upcoming_but_date_passed.push(id);
   if (e.status === 'past' && date && date > now) anomalies.status_past_but_date_in_future.push(id);
 
   const type = typeof e.type === 'string' ? e.type.trim().toLowerCase() : '';
@@ -71,14 +76,20 @@ for (const e of events) {
 
   if (typeof e.booked !== 'number') anomalies.booked_missing.push(id);
   if (typeof e.capacity === 'number' && e.capacity <= 0) anomalies.zero_capacity.push(id);
-  if (typeof e.booked === 'number' && typeof e.capacity === 'number' && e.capacity > 0 && e.booked > e.capacity)
+  if (
+    typeof e.booked === 'number' &&
+    typeof e.capacity === 'number' &&
+    e.capacity > 0 &&
+    e.booked > e.capacity
+  )
     anomalies.overbooked.push(id);
 }
 for (const [id, n] of seen) if (n > 1) anomalies.duplicate_id.push(id);
 
 // --- write ------------------------------------------------------------------
 await write('raw.json', events);
-for (const [status, list] of Object.entries(byStatus)) await write(join('by-status', `${status}.json`), list);
+for (const [status, list] of Object.entries(byStatus))
+  await write(join('by-status', `${status}.json`), list);
 await write('anomalies.json', anomalies);
 
 const rows = (obj) =>

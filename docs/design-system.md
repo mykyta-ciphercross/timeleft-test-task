@@ -22,7 +22,7 @@ Everything here becomes code in `src/shared/ui/theme/` (`colors.ts`, `typography
 | `border.hairline` | `#E0DEDA` | Dividers, device frame tone |
 | `border.strong` | `#000000` | Selected option card (1.5 pt) |
 | `text.primary` | `#000000` | Headlines, card date, titles |
-| `text.secondary` | `#8B8B8B` | Card time ("20h00") |
+| `text.secondary` | `#6E6A64` | Card time ("20h00"). Timeleft uses `#8B8B8B`, but that reaches only 3.4:1 on white, below WCAG AA (4.5:1) for 14 pt text. We use a warm grey that reaches 5.4:1. |
 | `text.serifMuted` | `#76736D` | Muted serif word ("Paris" in "Rencontrez des gens à **Paris**") |
 | `action.primary` | `#080808` | Round black arrow buttons, primary pill |
 | `action.onPrimary` | `#FFFFFF` | Icon or text on black |
@@ -53,9 +53,9 @@ Colour is never the only signal: there's always an icon and a text label as well
 |---|---|---|
 | `status.live` | `#F67A0E` | "Live now" dot and badge (same orange as the notification dot) |
 | `status.full` | `#000000` | "Full" label (bold black, no alarm colour, matching the brand's calm tone) |
-| `status.almostFull` | `#E67100` | "Almost full" label |
-| `status.cancelled` | `#8B8B8B` | Cancelled badge; the row drops to 50% opacity |
-| `feedback.error` | `#D93A2B` | Error-state icon, destructive "Cancel booking" text (our addition) |
+| `status.almostFull` | `#B4590A` | "Almost full" label. The tone orange `#E67100` reaches only 3.1:1 as text, so the label uses a darker orange (4.8:1). The orange stays for icons and bars. |
+| `status.cancelled` | `#6E6A64` | Cancelled badge; the row drops to 50% opacity |
+| `feedback.error` | `#C4321F` | Error-state icon, destructive "Cancel booking" text (our addition) |
 
 ### 1.5 Dark mode (our addition: the screenshots only show light)
 
@@ -203,3 +203,16 @@ Three tabs: **Discover** · **My bookings** · **Settings**.
 ### 4.7 Empty and error states
 
 A centred emoji (48 pt), a `title` headline, a `meta` explanation and one black pill button. The API-down easter egg uses the same layout with 🕵️ and its tongue-in-cheek copy.
+
+## 5. Accessibility checks (enforced in tests)
+
+`src/shared/ui/theme/__tests__/theme.test.ts` checks these contrast rules for both light and dark mode:
+
+- `text.primary` and `text.secondary` on the canvas and on surfaces: at least **4.5:1** (WCAG AA).
+- `text.serifMuted` on the canvas: at least **3:1**. It's only used for large display text.
+- Primary button label on the button: at least 4.5:1.
+- The "Almost full" label on surfaces: at least 4.5:1.
+- Light and dark palettes define the same tokens.
+- Every text style uses a font that is actually loaded.
+
+The type colours (icons and fill bars) are decorative. Availability is always written out as text as well, so they don't need to meet these ratios.

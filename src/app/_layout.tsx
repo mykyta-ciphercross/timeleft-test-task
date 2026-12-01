@@ -1,0 +1,64 @@
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
+import 'react-native-reanimated';
+
+import { fontAssets, useTheme } from '@/shared/ui';
+
+export {
+  // Catch any errors thrown by the Layout component.
+  ErrorBoundary,
+} from 'expo-router';
+
+export const unstable_settings = {
+  anchor: '(tabs)',
+};
+
+// Keep the splash screen up until fonts are ready, so text never flashes in a fallback font.
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts(fontAssets);
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync();
+  }, [loaded, error]);
+
+  // On a font error we still render: system fonts are an acceptable fallback.
+  if (!loaded && !error) return null;
+
+  return <RootNavigator />;
+}
+
+function RootNavigator() {
+  const theme = useTheme();
+  const { colors } = theme;
+
+  const navigationTheme = useMemo(() => {
+    const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.action.primary,
+        background: colors.bg.canvas,
+        card: colors.bg.canvas,
+        text: colors.text.primary,
+        border: colors.border.hairline,
+        notification: colors.accent.dot,
+      },
+    };
+  }, [theme.scheme, colors]);
+
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg.canvas } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
