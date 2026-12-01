@@ -74,7 +74,12 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon ? <Icon name={icon} size={18} color={textColor} /> : null}
-          <Text variant="bodyStrong" style={{ color: textColor }} numberOfLines={1}>
+          <Text
+            variant="bodyStrong"
+            align="center"
+            style={[styles.label, { color: textColor }]}
+            numberOfLines={2}
+          >
             {label}
           </Text>
         </View>
@@ -101,5 +106,7 @@ const createStyles = ({ colors, radius, size, space }: Theme) =>
     text: { minHeight: size.minTouch, paddingHorizontal: space.m },
     disabled: { backgroundColor: colors.action.disabledBg, borderColor: colors.action.disabledBg },
     fullWidth: { alignSelf: 'stretch' },
-    content: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+    content: { flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%' },
+    // Wraps to a second line rather than truncating (long counts, large Dynamic Type).
+    label: { flexShrink: 1 },
   });

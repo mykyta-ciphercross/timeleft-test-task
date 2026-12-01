@@ -38,9 +38,12 @@ export default function RootLayout() {
     if ((loaded || error) && hydrated) SplashScreen.hideAsync();
   }, [loaded, error, hydrated]);
 
-  // Always mount the navigator, even before fonts load: the splash screen hides this first frame,
-  // and returning null here made Expo Router drop the initial URL of a cold-start deep link.
+  // Render nothing until fonts are ready: Android measures text once, so mounting with the
+  // fallback font left labels sized for it ("Get start…") after Inter loaded. Cold-start deep
+  // links are handled by useColdStartLinkFallback once the navigator mounts.
   // On a font error we still render: system fonts are an acceptable fallback.
+  if (!loaded && !error) return null;
+
   return (
     <QueryProvider>
       <RootNavigator />

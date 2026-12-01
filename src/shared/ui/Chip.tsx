@@ -63,9 +63,10 @@ export function Chip({
 const createStyles = ({ colors, radius, size, space }: Theme) =>
   StyleSheet.create({
     chip: {
-      height: size.chip,
+      minHeight: size.chip, // grows with Dynamic Type instead of clipping
       borderRadius: radius.chip,
       paddingHorizontal: space.m,
+      paddingVertical: space.xs,
       justifyContent: 'center',
     },
     idle: { backgroundColor: colors.bg.surface },

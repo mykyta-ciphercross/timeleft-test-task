@@ -75,7 +75,13 @@ export function FilterSheet() {
       }
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={close} style={styles.footerButton} />
+          <Button
+            label="Cancel"
+            variant="outline"
+            fullWidth={false}
+            onPress={close}
+            style={styles.footerButton}
+          />
           <Button
             label={`Show ${resultCount} ${noun}`}
             onPress={() => {
@@ -193,6 +199,6 @@ const createStyles = ({ space }: Theme) =>
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingBottom: space.l },
     switchText: { flex: 1, gap: 2 },
-    footerButton: { flex: 1 },
-    applyButton: { flex: 2 },
+    footerButton: { paddingHorizontal: space.xl },
+    applyButton: { flex: 1 },
   });

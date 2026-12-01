@@ -36,7 +36,13 @@ export function SheetLayout({ title, headerAction, footer, children, scroll }: S
 
   return (
     <View style={[styles.root, scroll && styles.fill]}>
-      <View style={styles.header}>
+      {/* Android shows `modal` routes full screen: keep the title clear of the status bar. */}
+      <View
+        style={[
+          styles.header,
+          scroll && Platform.OS === 'android' && { paddingTop: insets.top + 16 },
+        ]}
+      >
         <Text variant="section" accessibilityRole="header" style={styles.title}>
           {title}
         </Text>

@@ -400,7 +400,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 | Sticky footer in a native sheet on both platforms | ✅ Resolved in M5: the fixed-detent `formSheet` cut off the title on iOS, so long sheets use the planned fallback, a `modal` route (native page sheet on iOS) with our own pinned footer. Check Android in M9. |
 | Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. **M6 finding:** on a cold start Expo Go receives the right initial URL but the router opens `/`; `useColdStartLinkFallback` navigates once in that case (no-op in builds). Warm links work natively. |
 | Custom-scheme links aren't tappable in many messengers | Fine for the test (D7). The README describes the universal-link path (`associatedDomains` + AASA + a dev build; impossible in Expo Go). |
-| Hermes `Intl` time-zone support | ✅ Spiked in M1 on iOS: works (see §7). Android still to check in M9. FormatJS polyfill stays the fallback. Tests pin locale and zone. |
+| Hermes `Intl` time-zone support | ✅ Works on iOS (M1) and Android (M9). No polyfill needed. Tests pin locale and zone. |
 | Expo Go ignores our location purpose string | Documented in the README. A dev build shows ours. |
 | The added scope (onboarding, bookings, settings) eats into core time | The Must milestones come first (§10). Each Should item is self-contained. |
 | `Stack.Protected` API in SDK 58 | Check the v58 docs. Fallback: `<Redirect>` in the root layout. |
@@ -421,7 +421,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 8. ✅ Onboarding + location + city picker + cold-start re-check + Settings tab.
 
 **Finish**
-9. Polish: accessibility labels, Dynamic Type, dark mode, check FlashList performance on 1,200 items, test on iOS and Android.
+9. ✅ Polish: accessibility labels, Dynamic Type, dark mode, check FlashList performance on 1,200 items, test on iOS and Android. Verified on the iOS simulator (iPhone 17 Pro) and an Android emulator (Pixel 10 Pro), both in Expo Go: Hermes IANA time zones work on Android too; Android modal sheets needed a status-bar inset; text measured before fonts load truncated on Android, so the root waits for fonts; the Discover pipeline takes ~3 ms per keystroke over 1,200 events (Jest).
 10. README (run, decisions, trade-offs, questions, testing, future work, screenshots) + AI history export into `docs/ai-history/`.
 
 ## 11. Event status rule (D2)
