@@ -27,19 +27,21 @@ export function matchesStatuses(event: EventView, statuses: readonly StatusFilte
   return statuses.includes(statusBucket(event.status));
 }
 
+export const isAllStatuses = (selected: readonly StatusFilter[]) =>
+  ALL_STATUSES.every((s) => selected.includes(s));
+
 /**
  * Chip toggle: add or remove one status. The last selected status can't be removed —
- * an empty selection would show nothing and look broken.
+ * an empty selection would show nothing and look broken. From the "All" state (where only
+ * the All chip looks selected) a chip tap isolates that status, matching what the user sees.
  */
 export function toggleStatus(
   selected: readonly StatusFilter[],
   status: StatusFilter,
 ): StatusFilter[] {
+  if (isAllStatuses(selected)) return [status];
   if (!selected.includes(status))
     return ALL_STATUSES.filter((s) => s === status || selected.includes(s));
   if (selected.length === 1) return [...selected];
   return selected.filter((s) => s !== status);
 }
-
-export const isAllStatuses = (selected: readonly StatusFilter[]) =>
-  ALL_STATUSES.every((s) => selected.includes(s));

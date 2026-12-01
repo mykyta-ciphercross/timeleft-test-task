@@ -41,13 +41,28 @@ export default function RootLayout() {
  * Native form sheet (D13, §7). Grabber is iOS-only; no stack header inside sheets, so titles
  * and footers are drawn by SheetLayout.
  */
-function sheetOptions(backgroundColor: string, detents: 'fitToContents' | number[]) {
+function sheetOptions(
+  backgroundColor: string,
+  detents: 'fitToContents' | number[] = 'fitToContents',
+) {
   return {
     presentation: 'formSheet',
     headerShown: false,
     sheetGrabberVisible: true,
     sheetCornerRadius: 28,
     sheetAllowedDetents: detents,
+    contentStyle: { backgroundColor },
+  } as const;
+}
+
+/**
+ * Long, scrolling sheets (filters, city picker): a `modal` route — a native page sheet on iOS,
+ * swipe down to dismiss — where flex layout is reliable (see SheetLayout).
+ */
+function modalSheetOptions(backgroundColor: string) {
+  return {
+    presentation: 'modal',
+    headerShown: false,
     contentStyle: { backgroundColor },
   } as const;
 }
@@ -79,6 +94,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
         <Stack.Screen name="sort" options={sheetOptions(colors.bg.canvas, 'fitToContents')} />
+        <Stack.Screen name="filters" options={modalSheetOptions(colors.bg.canvas)} />
+        <Stack.Screen name="city-picker" options={modalSheetOptions(colors.bg.canvas)} />
       </Stack>
     </ThemeProvider>
   );

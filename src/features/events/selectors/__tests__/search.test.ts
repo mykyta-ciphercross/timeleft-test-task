@@ -71,6 +71,16 @@ describe('searchEvents', () => {
     expect(ids(query)).toEqual(expected);
   });
 
+  it('keeps short words anchored to word starts (review of M4 on the real data)', () => {
+    expect(ids('uk')).toEqual([]); // not "s-uk-humvit"
+    expect(ids('run')).toEqual(['zrh', 'par']); // not "b-run-ch"
+    expect(ids('alena')).toEqual(['sp']); // 5+ letters may match inside a word (Madalena)
+  });
+
+  it('requires the first letter for typo matches', () => {
+    expect(ids('aurich')).toEqual([]); // 1 edit from zurich, but a different first letter
+  });
+
   it('does not go fuzzy on very short words (avoids noise)', () => {
     expect(ids('rux')).toEqual([]);
   });

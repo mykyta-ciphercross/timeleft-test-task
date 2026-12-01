@@ -143,9 +143,28 @@ describe('search, status summary and sort (M4)', () => {
     await waitFor(() => expect(cardIds()).toEqual(['soon', 'later', 'tba']));
   });
 
+  it('a search whose hits are all past says so instead of "No results" (review of M4)', async () => {
+    fetchMock.mockResolvedValue(
+      makeEvents([
+        { id: 'up', date: '2026-12-05T19:00:00Z' },
+        {
+          id: 'gone',
+          date: '2026-11-01T19:00:00Z',
+          zone: { id: 9, name: 'Harlem', city: { id: 5, name: 'New York' } },
+        },
+      ]),
+    );
+    await renderWithQuery(<DiscoverScreen />);
+    await screen.findByTestId('status-summary');
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'harlem');
+    expect(await screen.findByTestId('events-empty-status')).toBeTruthy();
+    expect(screen.getByText('No upcoming results for “harlem”')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show all' }));
+    await waitFor(() => expect(cardIds()).toEqual(['gone']));
+  });
+
   it('applies the sort from the store', async () => {
     await load();
-    await fireEvent(screen.getByTestId('sort-chip'), 'pressIn'); // chip renders
     useDiscoverStore.getState().setSort('popular');
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^Sort: Most popular/ })).toBeTruthy(),

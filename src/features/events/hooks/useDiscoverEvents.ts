@@ -1,54 +1,79 @@
 import { useDeferredValue, useMemo } from 'react';
 
 import type { EventView } from '../domain/types';
-import { rankEvents } from '../selectors/rank';
+import { activeFilterCount, matchesFilters, type EventFilters } from '../selectors/filters';
+import { rankEvents, type SortOption } from '../selectors/rank';
 import { searchEvents } from '../selectors/search';
-import { matchesStatuses } from '../selectors/status';
+import { matchesStatuses, type StatusFilter } from '../selectors/status';
 import { countStatuses, type StatusCounts } from '../selectors/summary';
 import { useDiscoverStore } from '../store/discoverStore';
 import { useEventViews } from './useEventViews';
+
+export interface DiscoverInput {
+  search: string;
+  filters: EventFilters;
+  statuses: readonly StatusFilter[];
+  sort: SortOption;
+}
 
 export interface DiscoverResult {
   /** Ranked events to render. */
   events: EventView[];
   /** Faceted status counts for the summary chips. */
   counts: StatusCounts;
-  /** Search (and later filters) applied — affects the empty-state copy. */
-  isNarrowed: boolean;
+  /** Search or sheet filters narrow the list — drives the empty-state copy. */
+  isSearching: boolean;
+  activeFilters: number;
+}
+
+/**
+ * Discover pipeline (§4.1): filters → search → [counts] → status → rank. Pure, so the filter
+ * sheet can run it on its draft to show "Apply (N)".
+ */
+export function runDiscoverPipeline(
+  views: readonly EventView[],
+  { search, filters, statuses, sort }: DiscoverInput,
+  now: Date,
+): DiscoverResult {
+  const narrowed = searchEvents(
+    views.filter((e) => matchesFilters(e, filters, now)),
+    search,
+  );
+  return {
+    counts: countStatuses(narrowed),
+    events: rankEvents(
+      narrowed.filter((e) => matchesStatuses(e, statuses)),
+      sort,
+    ),
+    isSearching: search.trim().length > 0,
+    activeFilters: activeFilterCount(filters),
+  };
 }
 
 const EMPTY: DiscoverResult = {
   events: [],
   counts: { all: 0, upcoming: 0, live: 0, past: 0, cancelled: 0 },
-  isNarrowed: false,
+  isSearching: false,
+  activeFilters: 0,
 };
 
-/**
- * Discover pipeline (§4.1): views → search → [counts] → status → rank.
- * Search input is deferred so typing stays responsive on 1,000+ events.
- */
-export function useDiscoverEvents(search: string) {
+/** Search input is deferred so typing stays responsive on 1,000+ events. */
+export function useDiscoverEvents() {
   const { query, views, now } = useEventViews();
+  const search = useDiscoverStore((s) => s.search);
+  const filters = useDiscoverStore((s) => s.filters);
   const statuses = useDiscoverStore((s) => s.statuses);
   const sort = useDiscoverStore((s) => s.sort);
   const deferredSearch = useDeferredValue(search);
 
-  const searched = useMemo(
-    () => (views ? searchEvents(views, deferredSearch) : undefined),
-    [views, deferredSearch],
+  const result = useMemo(
+    () =>
+      views
+        ? runDiscoverPipeline(views, { search: deferredSearch, filters, statuses, sort }, now)
+        : EMPTY,
+    [views, deferredSearch, filters, statuses, sort, now],
   );
 
-  const result = useMemo<DiscoverResult>(() => {
-    if (!searched) return EMPTY;
-    return {
-      counts: countStatuses(searched),
-      events: rankEvents(
-        searched.filter((e) => matchesStatuses(e, statuses)),
-        sort,
-      ),
-      isNarrowed: deferredSearch.trim().length > 0,
-    };
-  }, [searched, statuses, sort, deferredSearch]);
-
-  return { query, now, ...result };
+  /** `appliedSearch` is what the results reflect (deferred) — use it in result copy. */
+  return { query, now, views, appliedSearch: deferredSearch, ...result };
 }

@@ -1,15 +1,17 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Button,
   Chip,
+  Icon,
   Screen,
   SearchField,
   StateView,
   Text,
+  useTheme,
   useThemedStyles,
   type Theme,
 } from '@/shared/ui';
@@ -21,21 +23,35 @@ import { StatusSummary } from '../components/StatusSummary';
 import type { EventView } from '../domain/types';
 import { useDiscoverEvents } from '../hooks/useDiscoverEvents';
 import { useManualRefresh } from '../hooks/useEventViews';
+import { buildFilterOptions } from '../selectors/filters';
 import { SORT_LABELS } from '../selectors/rank';
 import { useDiscoverStore } from '../store/discoverStore';
 
 const keyExtractor = (event: EventView) => event.key;
 
 export function DiscoverScreen() {
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [search, setSearch] = useState('');
-  const { query, now, events, counts, isNarrowed } = useDiscoverEvents(search);
+  const { query, now, views, events, counts, isSearching, activeFilters, appliedSearch } =
+    useDiscoverEvents();
   const { refreshing, onRefresh } = useManualRefresh(query.refetch);
+  const search = useDiscoverStore((s) => s.search);
+  const setSearch = useDiscoverStore((s) => s.setSearch);
+  const filters = useDiscoverStore((s) => s.filters);
+  const setFilters = useDiscoverStore((s) => s.setFilters);
   const statuses = useDiscoverStore((s) => s.statuses);
   const sort = useDiscoverStore((s) => s.sort);
   const toggleStatus = useDiscoverStore((s) => s.toggleStatus);
   const toggleAllStatuses = useDiscoverStore((s) => s.toggleAllStatuses);
   const showStatus = useDiscoverStore((s) => s.showStatus);
+
+  const cityName = useMemo(() => {
+    if (filters.cityId === null) return null;
+    return (
+      buildFilterOptions(views ?? []).cities.find((c) => c.id === filters.cityId)?.name ?? null
+    );
+  }, [views, filters.cityId]);
+  const showCity = filters.cityId === null;
 
   const openEvent = useCallback((event: EventView) => {
     router.push({ pathname: '/event/[key]', params: { key: event.key } });
@@ -43,28 +59,37 @@ export function DiscoverScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: EventView }) => (
-      <EventCard event={item} now={now} showCity onPress={openEvent} />
+      <EventCard event={item} now={now} showCity={showCity} onPress={openEvent} />
     ),
-    [now, openEvent],
+    [now, showCity, openEvent],
   );
 
   const hasData = query.data !== undefined;
   // §5.8: with cached data an error is a banner; without data it's the full-screen state.
   const showBanner = hasData && query.isError && !query.isFetching;
   const pastHidden = !statuses.includes('past') && counts.past > 0;
+  const narrowed = isSearching || activeFilters > 0;
 
   const header = (
     <View style={styles.header}>
       <View style={styles.intro}>
         <Text variant="callout">Hi there 👋</Text>
-        <View>
+        <Pressable
+          onPress={() => router.push('/city-picker')}
+          accessibilityRole="button"
+          accessibilityLabel={`Meet people ${cityName ? `in ${cityName}` : 'everywhere'}. Change city`}
+          testID="city-headline"
+        >
           <Text variant="display" accessibilityRole="header">
-            Meet people
+            {cityName ? 'Meet people in' : 'Meet people'}
           </Text>
-          <Text variant="display" color="serifMuted">
-            everywhere
-          </Text>
-        </View>
+          <View style={styles.cityRow}>
+            <Text variant="display" color="serifMuted">
+              {cityName ?? 'everywhere'}
+            </Text>
+            <Icon name="chevronDown" size={22} color={colors.text.serifMuted} />
+          </View>
+        </Pressable>
       </View>
       <SearchField
         value={search}
@@ -81,6 +106,17 @@ export function DiscoverScreen() {
             onToggleAll={toggleAllStatuses}
           />
           <View style={styles.controls}>
+            <Chip
+              label="Filters"
+              icon="filter"
+              count={activeFilters || undefined}
+              selected={activeFilters > 0}
+              onPress={() => router.push('/filters')}
+              accessibilityLabel={
+                activeFilters ? `Filters, ${activeFilters} active` : 'Filters, none active'
+              }
+              testID="filters-chip"
+            />
             <Chip
               label={SORT_LABELS[sort]}
               icon="sort"
@@ -102,33 +138,55 @@ export function DiscoverScreen() {
     empty = <EventsErrorState error={query.error} onRetry={() => query.refetch()} />;
   } else if (!hasData) {
     empty = <EventListSkeleton />;
-  } else if (isNarrowed) {
+  } else if (counts.all > 0) {
+    // Matches exist, the status chips hide them (e.g. a search whose hits are all past).
+    empty = (
+      <StateView
+        emoji="🗂️"
+        title={
+          isSearching
+            ? `No upcoming results for “${appliedSearch.trim()}”`
+            : 'Nothing with this status'
+        }
+        message="They're in another status — pick it above, or show everything."
+        actionLabel="Show all"
+        onAction={toggleAllStatuses}
+        testID="events-empty-status"
+      />
+    );
+  } else if (isSearching) {
     empty = (
       <StateView
         emoji="🔍"
-        title={`No results for “${search.trim()}”`}
-        message="Try another type, area or city — typos are fine."
+        title={`No results for “${appliedSearch.trim()}”`}
+        message={
+          activeFilters > 0
+            ? 'Your filters may be hiding results too.'
+            : 'Try another type, area or city — typos are fine.'
+        }
         actionLabel="Clear search"
         onAction={() => setSearch('')}
         testID="events-empty-search"
       />
     );
-  } else if (counts.all > 0) {
+  } else if (narrowed) {
     empty = (
       <StateView
-        emoji="🗂️"
-        title="Nothing with this status"
-        message="Pick another status above, or show everything."
-        actionLabel="Show all"
-        onAction={toggleAllStatuses}
-        testID="events-empty-status"
+        emoji="🧭"
+        title="No events match your filters"
+        message="Try fewer filters or another time window."
+        actionLabel="Clear filters"
+        onAction={() =>
+          setFilters({ ...filters, zoneIds: [], types: [], when: 'any', onlyAvailable: false })
+        }
+        testID="events-empty-filters"
       />
     );
   } else {
     empty = (
       <StateView
         emoji="🗓️"
-        title="No upcoming events"
+        title={cityName ? `No events in ${cityName} yet` : 'No upcoming events'}
         message="Pull down to check for new ones."
         testID="events-empty"
       />
@@ -180,6 +238,7 @@ const createStyles = ({ size, space }: Theme) =>
     content: { paddingHorizontal: size.screenGutter, paddingBottom: space.xxl },
     header: { gap: space.l, paddingTop: space.xl, paddingBottom: space.l },
     intro: { gap: space.xxl, paddingBottom: space.s },
+    cityRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     controls: { flexDirection: 'row', gap: space.s },
     footer: { alignItems: 'center', paddingTop: space.xxl },
     separator: { height: size.cardGap },

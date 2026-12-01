@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -17,6 +17,8 @@ export interface ButtonProps {
   /** Stretch to the container width (default for primary/outline). */
   fullWidth?: boolean;
   accessibilityHint?: string;
+  /** Layout only (flex, margins) — visuals come from `variant`. */
+  style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
@@ -30,6 +32,7 @@ export function Button({
   loading = false,
   fullWidth = variant !== 'text',
   accessibilityHint,
+  style,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
@@ -58,6 +61,7 @@ export function Button({
         variant === 'text' && styles.text,
         isDisabled && variant !== 'text' && styles.disabled,
         fullWidth && styles.fullWidth,
+        style,
       ]}
     >
       {loading ? (

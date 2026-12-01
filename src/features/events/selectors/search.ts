@@ -7,9 +7,12 @@ import type { DiningEvent } from '../domain/types';
  *
  * Every word the user types must match some word of the event (AND), so "run paris" narrows
  * instead of widening. A query word matches an event word when:
- *  - it is a substring of it ("mala" → malasaña, "drink" → drinks), or
- *  - it is within one edit of it or of its same-length prefix, for words of 4+ letters
- *    ("dinenr" → dinner, "zurik" → zurich, "lisbon" → lisboa), two edits from 8 letters.
+ *  - the event word starts with it ("mad" → madrid, "rive" → rive gauche), or
+ *  - from 5 letters, it appears inside the word ("adalena" → madalena), or
+ *  - from 4 letters, it is within one edit of the word or its same-length prefix, two edits
+ *    from 8 letters, and the first letter matches ("dinenr" → dinner, "zurik" → zurich,
+ *    "lisbon" → lisboa).
+ * Short terms stay anchored so "uk" doesn't hit sukhumvit and "run" doesn't hit brunch.
  *
  * A dedicated matcher instead of Fuse.js: AND semantics across words, no scoring surprises,
  * no dependency, fully unit-testable.
@@ -27,42 +30,42 @@ export function searchEvents<T extends Pick<DiningEvent, 'searchText'>>(
 }
 
 export function wordMatches(term: string, word: string): boolean {
-  if (word.includes(term)) return true;
-  if (term.length < 4) return false;
+  if (word.startsWith(term)) return true;
+  if (term.length >= 5 && word.includes(term)) return true;
+  if (term.length < 4 || term[0] !== word[0]) return false;
+
   const budget = term.length >= 8 ? 2 : 1;
+  if (Math.abs(word.length - term.length) <= budget && editDistance(term, word, budget) <= budget)
+    return true;
   return (
-    editDistance(term, word, budget) <= budget ||
-    (word.length > term.length && editDistance(term, word.slice(0, term.length), budget) <= budget)
+    word.length > term.length && editDistance(term, word.slice(0, term.length), budget) <= budget
   );
 }
 
 /**
- * Optimal-string-alignment distance (Levenshtein + adjacent transpositions), stopping early
- * once every path exceeds `max`.
+ * Optimal-string-alignment distance (Levenshtein + adjacent transpositions) with three rolling
+ * rows and an early exit once every path exceeds `max` — no matrix allocation per call.
  */
 export function editDistance(a: string, b: string, max = Infinity): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
-  const rows = a.length + 1;
-  const cols = b.length + 1;
-  const d: number[][] = Array.from({ length: rows }, (_, i) => {
-    const row = new Array<number>(cols).fill(0);
-    row[0] = i;
-    return row;
-  });
-  for (let j = 0; j < cols; j++) d[0][j] = j;
+  let prevPrev = new Array<number>(b.length + 1).fill(0);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let curr = new Array<number>(b.length + 1).fill(0);
 
-  for (let i = 1; i < rows; i++) {
-    let rowMin = Infinity;
-    for (let j = 1; j < cols; j++) {
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let value = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      let value = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        value = Math.min(value, d[i - 2][j - 2] + 1);
+        value = Math.min(value, prevPrev[j - 2] + 1);
       }
-      d[i][j] = value;
-      rowMin = Math.min(rowMin, value);
+      curr[j] = value;
+      if (value < rowMin) rowMin = value;
     }
     if (rowMin > max) return max + 1;
+    [prevPrev, prev, curr] = [prev, curr, prevPrev];
   }
-  return d[a.length][b.length];
+  return prev[b.length];
 }

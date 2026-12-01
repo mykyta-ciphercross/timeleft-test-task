@@ -102,6 +102,18 @@ export function formatEventTime(date: Date, options: FormatOptions = {}): string
   }).format(date);
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Day of week of an instant in a zone: 0 = Sunday … 6 = Saturday (locale-independent). */
+export function weekdayIndex(date: Date, timeZone?: string): number {
+  const name = formatter({
+    locale: 'en-US',
+    weekday: 'short',
+    timeZone: zoneOrDevice(timeZone),
+  }).format(date);
+  return WEEKDAYS.indexOf(name);
+}
+
 /** The device's IANA zone, e.g. "Europe/Madrid". */
 export function deviceTimeZone(): string | undefined {
   return formatter({}).resolvedOptions().timeZone;

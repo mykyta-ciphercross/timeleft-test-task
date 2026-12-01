@@ -14,7 +14,7 @@ export interface StatusSummaryProps {
 
 /**
  * The brief's "lightweight summary of event statuses" — one line of chips that are also the
- * status filter (D3). Chips with a zero count are hidden (Upcoming always shows).
+ * status filter (D3). See `visibleStatuses` for which chips show.
  */
 export function StatusSummary({ counts, selected, onToggle, onToggleAll }: StatusSummaryProps) {
   const styles = useThemedStyles(createStyles);
@@ -34,7 +34,7 @@ export function StatusSummary({ counts, selected, onToggle, onToggleAll }: Statu
         onPress={onToggleAll}
         accessibilityLabel={`All events, ${counts.all}`}
       />
-      {ALL_STATUSES.filter((s) => counts[s] > 0 || s === 'upcoming').map((status) => (
+      {visibleStatuses(counts, selected, all).map((status) => (
         <Chip
           key={status}
           label={STATUS_LABELS[status]}
@@ -46,6 +46,20 @@ export function StatusSummary({ counts, selected, onToggle, onToggleAll }: Statu
       ))}
     </ScrollView>
   );
+}
+
+/**
+ * Zero-count chips are hidden (Upcoming always shows). If that would leave no visible chip
+ * looking selected, the selected ones are shown anyway so the state never becomes invisible.
+ */
+export function visibleStatuses(
+  counts: StatusCounts,
+  selected: readonly StatusFilter[],
+  all: boolean,
+): StatusFilter[] {
+  const visible = ALL_STATUSES.filter((s) => counts[s] > 0 || s === 'upcoming');
+  if (all || visible.some((s) => selected.includes(s))) return visible;
+  return ALL_STATUSES.filter((s) => visible.includes(s) || selected.includes(s));
 }
 
 const createStyles = ({ space }: Theme) =>

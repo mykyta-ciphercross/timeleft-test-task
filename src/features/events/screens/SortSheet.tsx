@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { OptionRow, SheetLayout } from '@/shared/ui';
 
@@ -18,19 +19,21 @@ export function SortSheet() {
 
   return (
     <SheetLayout title="Sort events">
-      {OPTIONS.map(({ value, detail }) => (
-        <OptionRow
-          key={value}
-          label={SORT_LABELS[value]}
-          detail={detail}
-          selected={sort === value}
-          onPress={() => {
-            setSort(value);
-            if (router.canGoBack()) router.back();
-          }}
-          testID={`sort-${value}`}
-        />
-      ))}
+      <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+        {OPTIONS.map(({ value, detail }) => (
+          <OptionRow
+            key={value}
+            label={SORT_LABELS[value]}
+            detail={detail}
+            selected={sort === value}
+            onPress={() => {
+              setSort(value);
+              if (router.canGoBack()) router.back();
+            }}
+            testID={`sort-${value}`}
+          />
+        ))}
+      </View>
     </SheetLayout>
   );
 }

@@ -33,7 +33,7 @@ Out of scope: real booking, auth, a backend, analytics, i18n beyond locale-aware
 | 1,000+ events in some cities | Virtualised list. Normalisation runs once, outside render. Pure selectors with `useMemo`. Search input deferred. | Discover |
 | High-level stats: **total** and counts by status | One-line chips: **All N** · Upcoming · Live · Past · Cancelled. Counts reflect the current search and filters, and chips with a zero count hide (D3). | Discover |
 | Browse events in different cities | The city in the serif headline ("Meet people in **Paris ▾**") is the city picker: it comes from GPS or a manual choice and switches in one tap. "All cities" option. | Discover |
-| Filter and sort | Filter sheet (Apply/Clear/Cancel). Sort sheet (tap applies). | Sheets |
+| Filter and sort | Filter sheet (Apply/Clear/Cancel). Sort sheet (tap applies). | Sheets | Short sheets (sort): expo-router **`formSheet`** with `'fitToContents'`. Long sheets (filters, city picker): **`modal`** route = native iOS page sheet (swipe down to dismiss), full-screen slide-up on Android. | **M5 finding (iOS):** inside a `formSheet` the screen box is window-height and bottom-anchored, so with a fixed detent or a scrolling body the title ended up above the sheet edge. `fitToContents` works for short content. Title and footer are drawn by `SheetLayout` (no native header in sheets; the native footer is Android-only). No `@gorhom/bottom-sheet`. |
 | Search ignoring spelling, case and accents | Text normalised once (NFD, accents stripped, lowercase, trimmed). Fuzzy matching with Fuse.js on type, zone and city. | Discover |
 | See popularity and space at a glance | Fill bar coloured by event type, plus a label: "8 spots left" / "Almost full" / "Full" | Row + Details |
 | Tap into an event | Push `event/[key]` | Details |
@@ -287,7 +287,7 @@ Type colours: dinner orange · drink green · run blue · other pink. Each alway
 
 ### 5.4 Filter and sort sheets
 
-- **Filters**: City (single select) · Area (multi select, depends on the city) · Type (multi select) · When (Any / Today / This week / This weekend / This month) · Only with spots left.
+- **Filters**: City (single select) · Area (multi select, depends on the city) · Type (multi select) · When (Any time / Today / Next 7 days / This weekend / Next 30 days) · Only with spots left.
 - **Filter footer** stays fixed: **Clear** · **Cancel** · **Apply (N results)**. The live count tells you what Apply will give.
 - **Sort sheet**: radio list (Soonest / Most popular / Most spots left). Tapping an option applies it and closes the sheet. Swiping down cancels.
 
@@ -397,7 +397,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 
 | Risk | Mitigation |
 |---|---|
-| Sticky footer in a native sheet on both platforms | Spike at the start of milestone 5. Fallback `@expo/ui`. Last resort: a full-screen modal route with the same footer. |
+| Sticky footer in a native sheet on both platforms | ✅ Resolved in M5: the fixed-detent `formSheet` cut off the title on iOS, so long sheets use the planned fallback, a `modal` route (native page sheet on iOS) with our own pinned footer. Check Android in M9. |
 | Deep links behave differently in Expo Go | `Linking.createURL` picks the right format. The README gives commands for Expo Go and dev builds. |
 | Custom-scheme links aren't tappable in many messengers | Fine for the test (D7). The README describes the universal-link path (`associatedDomains` + AASA + a dev build; impossible in Expo Go). |
 | Hermes `Intl` time-zone support | ✅ Spiked in M1 on iOS: works (see §7). Android still to check in M9. FormatJS polyfill stays the fallback. Tests pin locale and zone. |
@@ -413,7 +413,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 2. ✅ Data: `fetchEvents` with typed errors, query provider, AppState/network wiring, `useNow`.
 3. ✅ Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
 4. ✅ Search + status summary chips + ranking + sort sheet.
-5. Filter sheet with draft/apply/clear/cancel (spike the sheet footer first).
+5. ✅ Filter sheet with draft/apply/clear/cancel, headline city picker. Long sheets became modal page sheets (see §7).
 6. Details + share + deep link + not found (routing tests).
 
 **Should**
