@@ -6,6 +6,9 @@ import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
 import { useBookingsStore } from '@/features/bookings/store/bookingsStore';
+import { useDiscoverStore } from '@/features/events/store/discoverStore';
+import { useLocationRecheck } from '@/features/location/useLocationRecheck';
+import { usePrefsStore } from '@/features/onboarding/prefsStore';
 import { usePersistHydrated } from '@/shared/lib/persistHydration';
 import { useColdStartLinkFallback } from '@/shared/lib/useColdStartLinkFallback';
 import { QueryProvider } from '@/shared/query/QueryProvider';
@@ -23,7 +26,7 @@ export const unstable_settings = {
 // Keep the splash screen up until fonts are ready, so text never flashes in a fallback font.
 SplashScreen.preventAutoHideAsync();
 
-const PERSISTED_STORES = [useBookingsStore];
+const PERSISTED_STORES = [useBookingsStore, usePrefsStore, useDiscoverStore];
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
@@ -77,6 +80,7 @@ function modalSheetOptions(backgroundColor: string) {
 
 function RootNavigator() {
   useColdStartLinkFallback();
+  useLocationRecheck();
   const theme = useTheme();
   const { colors } = theme;
 
@@ -102,6 +106,10 @@ function RootNavigator() {
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg.canvas } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="onboarding"
+          options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }}
+        />
         <Stack.Screen
           name="event/[key]"
           options={{

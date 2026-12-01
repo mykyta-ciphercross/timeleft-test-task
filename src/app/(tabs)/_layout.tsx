@@ -1,6 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
+import { usePrefsStore } from '@/features/onboarding/prefsStore';
 import { fontFamily, Icon, useTheme, type IconName } from '@/shared/ui';
 
 const tab = (title: string, icon: IconName) => ({
@@ -10,6 +11,11 @@ const tab = (title: string, icon: IconName) => ({
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  const onboarded = usePrefsStore((s) => s.onboarded);
+
+  // First launch (D8). Lives here, not in the root, so deep links to an event skip onboarding.
+  // The splash screen stays up until prefs have loaded, so returning users never see a flash.
+  if (!onboarded) return <Redirect href="/onboarding/welcome" />;
 
   return (
     <Tabs

@@ -36,6 +36,12 @@
             "backgroundColor": "#14120F"
           }
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Timeleft uses your location once to show events in the nearest city. It stays on your device."
+        }
       ]
     ],
     "experiments": {

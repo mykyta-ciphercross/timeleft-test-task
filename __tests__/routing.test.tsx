@@ -7,8 +7,11 @@ import BookingsScreen from '@/app/(tabs)/bookings';
 import DiscoverScreen from '@/app/(tabs)/index';
 import SettingsScreen from '@/app/(tabs)/settings';
 import NotFoundScreen from '@/app/+not-found';
+import OnboardingLayout from '@/app/onboarding/_layout';
+import WelcomeScreen from '@/app/onboarding/welcome';
 import EventDetailsScreen from '@/app/event/[key]';
 import { fetchEvents } from '@/features/events/api/fetchEvents';
+import { usePrefsStore } from '@/features/onboarding/prefsStore';
 import { createTestQueryClient } from '@/test/render';
 
 jest.mock('@/features/events/api/fetchEvents', () => ({ fetchEvents: jest.fn() }));
@@ -20,6 +23,8 @@ const routes = {
   '(tabs)/settings': SettingsScreen,
   'event/[key]': EventDetailsScreen,
   '+not-found': NotFoundScreen,
+  'onboarding/_layout': OnboardingLayout,
+  'onboarding/welcome': WelcomeScreen,
 };
 
 const render = (initialUrl: string) => {
@@ -30,7 +35,10 @@ const render = (initialUrl: string) => {
   return renderRouter(routes, { initialUrl, wrapper });
 };
 
-beforeEach(() => (fetchEvents as jest.Mock).mockResolvedValue([]));
+beforeEach(() => {
+  (fetchEvents as jest.Mock).mockResolvedValue([]);
+  usePrefsStore.setState({ onboarded: true });
+});
 
 describe('routing', () => {
   it('opens Discover at /', async () => {
@@ -49,6 +57,18 @@ describe('routing', () => {
   it('resolves the event deep link path', async () => {
     await render('/event/evt_219~28~11');
     expect(screen).toHavePathnameWithParams('/event/evt_219~28~11');
+  });
+
+  it('a first launch is redirected to the welcome screen (D8)', async () => {
+    usePrefsStore.setState({ onboarded: false });
+    await render('/');
+    expect(screen).toHavePathname('/onboarding/welcome');
+  });
+
+  it('deep links to an event skip onboarding', async () => {
+    usePrefsStore.setState({ onboarded: false });
+    await render('/event/evt_1~1~1');
+    expect(screen).toHavePathnameWithParams('/event/evt_1~1~1');
   });
 
   it('shows the not-found screen for an unknown deep link path', async () => {

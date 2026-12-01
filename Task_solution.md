@@ -418,7 +418,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 
 **Should**
 7. ✅ Bookings: store, Book + confetti + haptics + fill bar update, My bookings tab.
-8. Onboarding + location + city picker + cold-start re-check + Settings tab.
+8. ✅ Onboarding + location + city picker + cold-start re-check + Settings tab.
 
 **Finish**
 9. Polish: accessibility labels, Dynamic Type, dark mode, check FlashList performance on 1,200 items, test on iOS and Android.
