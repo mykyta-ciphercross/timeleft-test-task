@@ -1,19 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useBookedKeys } from '@/features/bookings/store/bookingsStore';
 import { useNow } from '@/shared/lib/useNow';
 
 import { useEvents } from '../api/queries';
-import type { EventKey, EventView } from '../domain/types';
+import type { EventView } from '../domain/types';
 import { toEventView } from '../domain/view';
-
-const NO_BOOKINGS: ReadonlySet<EventKey> = new Set();
 
 /**
  * Cached events + time + bookings → views. Status and availability are derived here, never
  * stored, so they follow `now` and bookings without touching the cache (§4.1).
  */
-export function useEventViews(bookedKeys: ReadonlySet<EventKey> = NO_BOOKINGS) {
+export function useEventViews() {
   const query = useEvents();
+  const bookedKeys = useBookedKeys();
   const now = useNow();
   const views = useMemo<EventView[] | undefined>(
     () => query.data?.map((event) => toEventView(event, now, bookedKeys)),

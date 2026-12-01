@@ -11,7 +11,7 @@ jest.mock('expo-linking', () => ({
 
 const now = new Date('2026-12-01T10:00:00Z');
 const [event] = makeEvents([{ id: 'evt_219', date: '2026-12-01T19:30:00Z' }]);
-const fmt = { locale: 'en-GB', timeZone: 'Europe/Paris' };
+const fmt = { locale: 'en-GB' };
 
 describe('eventLink', () => {
   it('links to the composite key (D12) through createURL, so Expo Go and builds both work', () => {
@@ -23,13 +23,30 @@ describe('eventLink', () => {
 describe('shareMessage', () => {
   it('uses an absolute date — the friend reads it later, "Today" would be wrong', () => {
     expect(shareMessage(event, now, 'LINK', fmt)).toBe(
-      'Join me for Dinner in 11th, Paris on Tuesday 1 December at 20:30 👉 LINK',
+      'Join me for Dinner in 11th, Paris on Tuesday 1 December at 20:30 (Paris time) 👉 LINK',
+    );
+  });
+
+  it("uses the event city's time, not the sender's (a friend may be elsewhere)", () => {
+    const [bangkok] = makeEvents([
+      {
+        date: '2026-12-13T19:00:00Z',
+        zone: { id: 29, name: 'Sukhumvit', city: { id: 12, name: 'Bangkok' } },
+      },
+    ]);
+    expect(shareMessage(bangkok, now, 'LINK', fmt)).toBe(
+      'Join me for Dinner in Sukhumvit, Bangkok on Monday 14 December at 2:00 (Bangkok time) 👉 LINK',
     );
   });
 
   it('omits the date when unknown', () => {
     const [tba] = makeEvents([{ date: null }]);
     expect(shareMessage(tba, now, 'LINK', fmt)).toBe('Join me for Dinner in 11th, Paris 👉 LINK');
+  });
+
+  it('omits the place when unknown (no "in Location TBA")', () => {
+    const [nowhere] = makeEvents([{ zone: null, date: null }]);
+    expect(shareMessage(nowhere, now, 'LINK', fmt)).toBe('Join me for Dinner 👉 LINK');
   });
 });
 

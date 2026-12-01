@@ -1,13 +1,17 @@
+import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useBookedKeys, useBookingsStore } from '@/features/bookings/store/bookingsStore';
 import { cityTimeZone } from '@/features/location/cities';
 import { differsFromDeviceTime, formatEventTime } from '@/shared/lib/formatDate';
 import { useNow } from '@/shared/lib/useNow';
 import {
+  Button,
   Card,
+  Confetti,
   FillBar,
   Icon,
   RoundButton,
@@ -22,27 +26,41 @@ import {
 
 import { useEvent } from '../api/queries';
 import { EventsErrorState } from '../components/EventsErrorState';
-import type { EventKey, EventView } from '../domain/types';
+import type { EventView } from '../domain/types';
 import { toEventView } from '../domain/view';
-import { availabilityLabel, dayLabel, eventBadge, timeLabel } from '../presentation';
+import {
+  availabilityLabel,
+  bookingBlockerMessage,
+  dayLabel,
+  eventBadge,
+  timeLabel,
+} from '../presentation';
 import { shareEvent } from '../share';
 
-const NO_BOOKINGS: ReadonlySet<EventKey> = new Set();
+/** Router params arrive decoded; a second decode must never crash on a stray "%". */
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 /**
  * Event details (§5.5) and the deep-link target (D5, §4.4). States:
  * loading (skeleton — never "not found" while the list loads), list failed (error state),
- * no such event (not available + Discover), or the event.
+ * no such event (not available + Discover), or the event with its booking bar (D9, D16).
  */
 export function EventDetailsScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
-  const param = key ? decodeURIComponent(key) : undefined;
+  const param = key ? safeDecode(key) : undefined;
   const query = useEvent(param);
   const now = useNow();
+  const bookedKeys = useBookedKeys();
 
   const view = useMemo(
-    () => (query.data ? toEventView(query.data, now, NO_BOOKINGS) : null),
-    [query.data, now],
+    () => (query.data ? toEventView(query.data, now, bookedKeys) : null),
+    [query.data, now, bookedKeys],
   );
 
   if (query.data === undefined) {
@@ -97,29 +115,45 @@ function EventDetails({ event, now }: { event: EventView; now: Date }) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const book = useBookingsStore((s) => s.book);
+  const [burst, setBurst] = useState(0);
   const badge = eventBadge(event);
   const zone = cityTimeZone(event.location?.cityId);
   const showCityTime = !!event.startsAt && !!zone && differsFromDeviceTime(event.startsAt, zone);
   const { availability } = event;
   const place = [event.location?.zoneName, event.location?.cityName].filter(Boolean).join(', ');
 
+  // Stable header button: `now` ticks every minute and must not reset the header each time.
+  const latest = useRef({ event, now });
+  useLayoutEffect(() => {
+    latest.current = { event, now };
+  });
+  const headerRight = useCallback(
+    () => (
+      <RoundButton
+        icon="share"
+        accessibilityLabel="Share event"
+        onPress={() => shareEvent(latest.current.event, latest.current.now)}
+        testID="share-event"
+      />
+    ),
+    [],
+  );
+
+  const onBook = () => {
+    book(event.key);
+    setBurst((b) => b + 1);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
   return (
-    <Frame
-      title={event.typeLabel}
-      headerRight={() => (
-        <RoundButton
-          icon="share"
-          accessibilityLabel="Share event"
-          onPress={() => shareEvent(event, now)}
-          testID="share-event"
-        />
-      )}
-    >
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 120 }]}>
+    <Frame title={event.typeLabel} headerRight={headerRight}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 140 }]}>
         <View style={styles.hero}>
           <TypeBubble tone={event.tone} size="large" />
           <Text variant="title" accessibilityRole="header">
-            {event.typeLabel} {place ? `in ${place}` : ''}
+            {event.typeLabel}
+            {place ? ` in ${place}` : ''}
           </Text>
           {badge ? (
             <Text variant="caption" color="secondary" testID="details-badge">
@@ -136,9 +170,8 @@ function EventDetails({ event, now }: { event: EventView; now: Date }) {
                 : 'Date to be announced'}
             </Text>
             {showCityTime && event.startsAt ? (
-              <Text variant="meta" color="secondary">
-                {formatEventTime(event.startsAt, { timeZone: zone })} in {event.location?.cityName}{' '}
-                (local time)
+              <Text variant="meta" color="secondary" testID="details-city-time">
+                {formatEventTime(event.startsAt, { timeZone: zone })} in {event.location?.cityName}
               </Text>
             ) : null}
           </InfoRow>
@@ -158,7 +191,7 @@ function EventDetails({ event, now }: { event: EventView; now: Date }) {
                 : availabilityLabel(availability)}
             </Text>
             {event.effectiveBooked !== null && event.capacity !== null ? (
-              <Text variant="meta" color="secondary">
+              <Text variant="meta" color="secondary" testID="details-booked">
                 {event.effectiveBooked} / {event.capacity} booked
               </Text>
             ) : null}
@@ -174,7 +207,57 @@ function EventDetails({ event, now }: { event: EventView; now: Date }) {
           </InfoRow>
         </Card>
       </ScrollView>
+
+      <BookingBar event={event} onBook={onBook} bottomInset={insets.bottom} />
+      <Confetti burstKey={burst} extraColor={theme.colors.tone[event.tone].fg} />
     </Frame>
+  );
+}
+
+/** Fixed bottom CTA (design-system §4.3): Book · Going ✓ + Manage · disabled with a reason. */
+function BookingBar({
+  event,
+  onBook,
+  bottomInset,
+}: {
+  event: EventView;
+  onBook: () => void;
+  bottomInset: number;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const blocker = event.bookingBlocker;
+
+  return (
+    <View style={[styles.bookingBar, { paddingBottom: Math.max(bottomInset, 16) }]}>
+      {event.isMine ? (
+        <View style={styles.bookingRow}>
+          <Button
+            label="Going ✓"
+            variant="outline"
+            onPress={() => {}}
+            accessibilityHint="You booked this event"
+            style={styles.going}
+            testID="going"
+          />
+          <Button
+            label="Manage"
+            variant="text"
+            onPress={() => router.push({ pathname: '/manage-booking', params: { key: event.key } })}
+            accessibilityHint="Opens booking options"
+            testID="manage-booking"
+          />
+        </View>
+      ) : (
+        <>
+          <Button label="Book" onPress={onBook} disabled={blocker !== null} testID="book" />
+          {blocker ? (
+            <Text variant="meta" color="secondary" align="center" testID="book-blocker">
+              {bookingBlockerMessage[blocker]}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </View>
   );
 }
 
@@ -215,7 +298,7 @@ function DetailsSkeleton() {
   );
 }
 
-const createStyles = ({ colors, radius, size, space }: Theme) =>
+const createStyles = ({ colors, radius, size, space, elevation }: Theme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.bg.canvas },
     content: { padding: size.screenGutter, gap: space.xxl },
@@ -224,6 +307,21 @@ const createStyles = ({ colors, radius, size, space }: Theme) =>
     row: { flexDirection: 'row', gap: space.m, alignItems: 'flex-start' },
     rowText: { flex: 1, gap: 2 },
     bar: { marginTop: space.s },
+    bookingBar: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      gap: space.s,
+      paddingHorizontal: size.screenGutter,
+      paddingTop: space.m,
+      backgroundColor: colors.bg.canvas,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border.hairline,
+      ...elevation.floating,
+    },
+    bookingRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+    going: { flex: 1 },
     skeletonBubble: {
       width: size.typeBubbleLarge,
       height: size.typeBubbleLarge,

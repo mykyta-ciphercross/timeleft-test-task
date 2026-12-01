@@ -417,7 +417,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 6. ✅ Details + share + deep link + not found (routing tests). Includes an Expo Go cold-start link fallback (§9).
 
 **Should**
-7. Bookings: store, Book + confetti + haptics + fill bar update, My bookings tab.
+7. ✅ Bookings: store, Book + confetti + haptics + fill bar update, My bookings tab.
 8. Onboarding + location + city picker + cold-start re-check + Settings tab.
 
 **Finish**

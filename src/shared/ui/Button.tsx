@@ -11,6 +11,8 @@ export interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  /** `danger`: destructive action (e.g. Cancel booking) — error-coloured label. */
+  tone?: 'default' | 'danger';
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -27,6 +29,7 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  tone = 'default',
   icon,
   disabled = false,
   loading = false,
@@ -43,7 +46,9 @@ export function Button({
     ? theme.colors.action.disabledText
     : variant === 'primary'
       ? theme.colors.action.onPrimary
-      : theme.colors.text.primary;
+      : tone === 'danger'
+        ? theme.colors.feedback.error
+        : theme.colors.text.primary;
 
   return (
     <PressableScale

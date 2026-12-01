@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import { Share } from 'react-native';
 
+import { cityTimeZone } from '@/features/location/cities';
 import { formatEventDate, formatEventTime, type FormatOptions } from '@/shared/lib/formatDate';
 
 import type { DiningEvent } from './domain/types';
@@ -15,18 +16,29 @@ export function eventLink(event: Pick<DiningEvent, 'key'>): string {
   return Linking.createURL(`/event/${encodeURIComponent(event.key)}`);
 }
 
-/** "Join me for Dinner in Le Marais, Paris on Saturday 5 December at 20:30 👉 <link>" */
+/**
+ * "Join me for Dinner in Le Marais, Paris on Saturday 5 December at 20:30 (Paris time) 👉 <link>"
+ *
+ * The friend may be in another time zone and reads it later, so the date is absolute and the
+ * time is the event's own city time, named. Unknown city zone → sender's time, no suffix.
+ */
 export function shareMessage(
   event: DiningEvent,
   now: Date,
   link: string,
-  options?: FormatOptions,
+  options: Pick<FormatOptions, 'locale'> = {},
 ): string {
-  const place = locationLabel(event, true);
+  const hasPlace = !!(event.location?.zoneName || event.location?.cityName);
+  const place = hasPlace ? ` in ${locationLabel(event, true)}` : '';
+  const zone = cityTimeZone(event.location?.cityId);
+  const cityName = event.location?.cityName;
+  const fmt = { locale: options.locale, timeZone: zone };
   const when = event.startsAt
-    ? ` on ${formatEventDate(event.startsAt, now, options)} at ${formatEventTime(event.startsAt, options)}`
+    ? ` on ${formatEventDate(event.startsAt, now, fmt)} at ${formatEventTime(event.startsAt, fmt)}${
+        zone && cityName ? ` (${cityName} time)` : ''
+      }`
     : '';
-  return `Join me for ${event.typeLabel} in ${place}${when} 👉 ${link}`;
+  return `Join me for ${event.typeLabel}${place}${when} 👉 ${link}`;
 }
 
 export async function shareEvent(event: DiningEvent, now: Date): Promise<void> {

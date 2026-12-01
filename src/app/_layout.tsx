@@ -106,6 +106,10 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="sort" options={sheetOptions(colors.bg.canvas, 'fitToContents')} />
+        <Stack.Screen
+          name="manage-booking"
+          options={sheetOptions(colors.bg.canvas, 'fitToContents')}
+        />
         <Stack.Screen name="filters" options={modalSheetOptions(colors.bg.canvas)} />
         <Stack.Screen name="city-picker" options={modalSheetOptions(colors.bg.canvas)} />
       </Stack>

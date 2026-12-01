@@ -32,7 +32,18 @@ it('does nothing when the router already handled the link', async () => {
   await renderHook(() => useColdStartLinkFallback());
   await new Promise((r) => setTimeout(r, 0));
   expect(router.push).not.toHaveBeenCalled();
-  expect(initialUrl).not.toHaveBeenCalled();
+});
+
+it('does not double-navigate when the router lands on the link after mount', async () => {
+  let resolveUrl!: (url: string) => void;
+  initialUrl.mockReturnValue(new Promise<string>((r) => (resolveUrl = r)));
+  pathname.mockReturnValue('/');
+  const { rerender } = await renderHook(() => useColdStartLinkFallback());
+  pathname.mockReturnValue('/event/evt_1~1~1'); // router navigated by itself
+  await rerender({});
+  resolveUrl('exp://127.0.0.1:8081/--/event/evt_1~1~1');
+  await new Promise((r) => setTimeout(r, 0));
+  expect(router.push).not.toHaveBeenCalled();
 });
 
 it('does nothing for a plain launch', async () => {
@@ -52,6 +63,7 @@ describe('deepLinkRoute', () => {
     ['exp://127.0.0.1:8081', null],
     ['exp://127.0.0.1:8081/--/', null],
     ['timelefttesttask://', null],
+    ['timelefttesttask://event/evt_1#section', '/event/evt_1'],
     [null, null],
   ])('%p → %p', (url, route) => {
     expect(deepLinkRoute(url)).toBe(route);

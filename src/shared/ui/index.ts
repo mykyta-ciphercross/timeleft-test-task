@@ -16,3 +16,4 @@ export { StateView, type StateViewProps } from './StateView';
 export { OptionRow, type OptionRowProps } from './OptionRow';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { SheetLayout, type SheetLayoutProps } from './SheetLayout';
+export { Confetti } from './Confetti';

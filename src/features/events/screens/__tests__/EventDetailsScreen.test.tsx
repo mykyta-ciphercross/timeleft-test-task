@@ -6,7 +6,7 @@ import { renderWithQuery } from '@/test/render';
 
 import { ApiGoneError } from '../../api/errors';
 import { fetchEvents } from '../../api/fetchEvents';
-import { EventDetailsScreen } from '../EventDetailsScreen';
+import { EventDetailsScreen, safeDecode } from '../EventDetailsScreen';
 
 jest.mock('../../api/fetchEvents', () => ({ fetchEvents: jest.fn() }));
 const mockNow = new Date('2026-12-01T10:00:00Z');
@@ -67,7 +67,9 @@ it('accepts an old-style plain id (first match)', async () => {
 it('says a cancelled event was cancelled', async () => {
   setParam('off~1~1');
   await renderWithQuery(<EventDetailsScreen />);
-  expect(await screen.findByText('This event was cancelled')).toBeTruthy();
+  expect(await screen.findByTestId('details-availability')).toHaveTextContent(
+    /This event was cancelled/,
+  );
 });
 
 it('unknown id → "isn\'t available" with a way back to Discover (D5)', async () => {
@@ -84,4 +86,16 @@ it('list failed to load → the error state, not "not found"', async () => {
   await renderWithQuery(<EventDetailsScreen />);
   expect(await screen.findByText('Seems like the API was taken down')).toBeTruthy();
   expect(screen.queryByTestId('event-not-found')).toBeNull();
+});
+
+it('a stray "%" in the link shows "not available" instead of crashing', async () => {
+  setParam('100%');
+  await renderWithQuery(<EventDetailsScreen />);
+  expect(await screen.findByTestId('event-not-found')).toBeTruthy();
+});
+
+it('safeDecode tolerates malformed input', () => {
+  expect(safeDecode('evt_1~1~1')).toBe('evt_1~1~1');
+  expect(safeDecode('evt%201')).toBe('evt 1');
+  expect(safeDecode('100%')).toBe('100%');
 });
