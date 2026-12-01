@@ -411,7 +411,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 0. ✅ Hygiene: move to `src/app` (D18), clean the template, ESLint/Prettier, Jest 30 + RNTL 14, path alias. Theme tokens + fonts + base UI primitives (`docs/design-system.md`). Connect the GitHub remote (the user is creating the repo).
 1. ✅ Domain: types, zod schema, `normalise`, composite key, `resolveStatus`, availability, data-issue report, with unit tests. Spike Hermes `Intl`. The real 1,200-event snapshot runs through the pipeline in a test and matches `anomalies.json` exactly.
 2. ✅ Data: `fetchEvents` with typed errors, query provider, AppState/network wiring, `useNow`.
-3. Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
+3. ✅ Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
 4. Search + status summary chips + ranking + sort sheet.
 5. Filter sheet with draft/apply/clear/cancel (spike the sheet footer first).
 6. Details + share + deep link + not found (routing tests).
