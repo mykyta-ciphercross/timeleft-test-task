@@ -122,10 +122,12 @@ export function SettingsScreen() {
             <Icon name="location" size={20} color={theme.colors.text.secondary} />
             <View style={styles.rowText}>
               <Text variant="bodyStrong">Use my location</Text>
-              <Text variant="meta" color="secondary">
+              <Text variant="meta" color="secondary" testID="location-caption">
                 {permission === 'blocked'
                   ? 'Location access is off in your phone settings.'
-                  : 'Picks the nearest city each time you open the app. To revoke access, use your phone settings.'}
+                  : locationOn
+                    ? `Your city: ${cityName}. Updated to the nearest city each time you open the app.`
+                    : 'Picks the nearest city each time you open the app. To revoke access, use your phone settings.'}
               </Text>
             </View>
             <Switch
@@ -137,23 +139,27 @@ export function SettingsScreen() {
             />
           </View>
 
-          <PressableScale
-            onPress={() => router.push('/city-picker')}
-            accessibilityRole="button"
-            accessibilityLabel={`City: ${cityName}${citySource ? `, ${SOURCE_LABEL[citySource]}` : ''}. Change city`}
-            style={styles.row}
-            testID="settings-city"
-          >
-            <Icon name="discover" size={20} color={theme.colors.text.secondary} />
-            <View style={styles.rowText}>
-              <Text variant="bodyStrong">City</Text>
-              <Text variant="meta" color="secondary">
-                {cityName}
-                {citySource && cityId !== null ? ` · ${SOURCE_LABEL[citySource]}` : ''}
-              </Text>
-            </View>
-            <Icon name="chevronDown" size={18} color={theme.colors.text.secondary} />
-          </PressableScale>
+          {/* With location on the city follows the device, so a manual picker here would be
+              contradictory (user test feedback). It returns when the switch is off. */}
+          {locationOn ? null : (
+            <PressableScale
+              onPress={() => router.push('/city-picker')}
+              accessibilityRole="button"
+              accessibilityLabel={`City: ${cityName}${citySource ? `, ${SOURCE_LABEL[citySource]}` : ''}. Change city`}
+              style={styles.row}
+              testID="settings-city"
+            >
+              <Icon name="discover" size={20} color={theme.colors.text.secondary} />
+              <View style={styles.rowText}>
+                <Text variant="bodyStrong">City</Text>
+                <Text variant="meta" color="secondary">
+                  {cityName}
+                  {citySource && cityId !== null ? ` · ${SOURCE_LABEL[citySource]}` : ''}
+                </Text>
+              </View>
+              <Icon name="chevronDown" size={18} color={theme.colors.text.secondary} />
+            </PressableScale>
+          )}
         </Card>
 
         <Card style={styles.card}>

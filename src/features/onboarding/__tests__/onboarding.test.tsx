@@ -244,6 +244,34 @@ describe('Settings (§5.6)', () => {
   });
 });
 
+describe('Settings city row (user test feedback)', () => {
+  it('hides the City picker while "Use my location" is on, and names the city in the caption', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    useDiscoverStore.getState().setCity(1, 'gps');
+    permission.mockResolvedValue('granted');
+    await renderWithQuery(<SettingsScreen />);
+    await waitFor(() => expect(permission).toHaveBeenCalled());
+    expect(screen.queryByTestId('settings-city')).toBeNull();
+    expect(screen.getByTestId('location-caption')).toHaveTextContent(/Your city: Paris/);
+  });
+
+  it('shows the City picker again once location is turned off', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    permission.mockResolvedValue('granted');
+    await renderWithQuery(<SettingsScreen />);
+    await waitFor(() => expect(screen.getByTestId('location-switch')).toHaveProp('value', true));
+    await fireEvent(screen.getByTestId('location-switch'), 'valueChange', false);
+    expect(screen.getByTestId('settings-city')).toBeTruthy();
+  });
+
+  it('keeps the City picker when location is on but the permission was revoked', async () => {
+    usePrefsStore.setState({ onboarded: true, useLocation: true });
+    permission.mockResolvedValue('denied');
+    await renderWithQuery(<SettingsScreen />);
+    expect(await screen.findByTestId('settings-city')).toBeTruthy();
+  });
+});
+
 describe('discover store persistence', () => {
   it('saves only the city and its source', () => {
     useDiscoverStore.getState().setSearch('run');
