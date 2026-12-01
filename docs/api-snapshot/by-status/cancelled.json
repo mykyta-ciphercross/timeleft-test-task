@@ -1,0 +1,82 @@
+[
+  {
+    "id": "evt_329",
+    "type": "run",
+    "date": "2025-08-14T07:00:00Z",
+    "zone": {
+      "id": 1,
+      "name": "11th",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 5,
+    "capacity": 12,
+    "status": "cancelled"
+  },
+  {
+    "id": "evt_526",
+    "type": "run",
+    "date": "2025-10-01T09:00:00Z",
+    "zone": {
+      "id": 13,
+      "name": "Pinheiros",
+      "city": {
+        "id": 5,
+        "name": "São Paulo",
+        "country": {
+          "id": 3,
+          "name": "Brazil"
+        }
+      }
+    },
+    "booked": 18,
+    "capacity": 20,
+    "status": "cancelled"
+  },
+  {
+    "id": "evt_547",
+    "type": "run",
+    "date": "2026-03-25T06:00:00Z",
+    "zone": {
+      "id": 1,
+      "name": "11th",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 6,
+    "capacity": 6,
+    "status": "cancelled"
+  },
+  {
+    "id": "evt_588",
+    "type": "run",
+    "date": "2027-03-25T16:00:00Z",
+    "zone": {
+      "id": 2,
+      "name": "Rive Gauche",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 17,
+    "capacity": 60,
+    "status": "cancelled"
+  }
+]

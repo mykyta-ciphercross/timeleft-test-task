@@ -1,0 +1,85 @@
+{
+  "status_missing": [
+    "evt_132",
+    "evt_653",
+    "evt_845",
+    "evt_615",
+    "evt_417",
+    "evt_892",
+    "evt_841"
+  ],
+  "status_upcoming_but_date_passed": [
+    "evt_1070",
+    "evt_669",
+    "evt_784",
+    "evt_181",
+    "evt_549",
+    "evt_411",
+    "evt_1145",
+    "evt_747",
+    "evt_963",
+    "evt_303",
+    "evt_5"
+  ],
+  "status_past_but_date_in_future": [
+    "evt_123",
+    "evt_309",
+    "evt_493",
+    "evt_889",
+    "evt_1160",
+    "evt_1092",
+    "evt_948"
+  ],
+  "type_missing": [
+    "evt_308",
+    "evt_503"
+  ],
+  "type_needs_normalisation": [
+    "evt_832",
+    "evt_233",
+    "evt_484",
+    "evt_489"
+  ],
+  "type_unknown": [
+    "evt_394",
+    "evt_57"
+  ],
+  "date_missing": [
+    "evt_894",
+    "evt_76",
+    "evt_865"
+  ],
+  "zone_missing": [
+    "evt_1147",
+    "evt_951",
+    "evt_995",
+    "evt_636"
+  ],
+  "city_missing": [
+    "evt_530",
+    "evt_569"
+  ],
+  "zone_name_empty": [
+    "evt_60",
+    "evt_280"
+  ],
+  "booked_missing": [
+    "evt_559",
+    "evt_327",
+    "evt_414"
+  ],
+  "overbooked": [
+    "evt_87",
+    "evt_361",
+    "evt_996",
+    "evt_1128"
+  ],
+  "zero_capacity": [
+    "evt_41",
+    "evt_172",
+    "evt_114"
+  ],
+  "duplicate_id": [
+    "evt_219"
+  ]
+}

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "evt_615",
+    "type": "dinner",
+    "date": "2025-02-22T20:00:00Z",
+    "zone": {
+      "id": 5,
+      "name": "Le Marais",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 6,
+    "capacity": 10
+  },
+  {
+    "id": "evt_417",
+    "type": "run",
+    "date": "2025-11-12T09:00:00Z",
+    "zone": {
+      "id": 19,
+      "name": "Harlem",
+      "city": {
+        "id": 7,
+        "name": "New York",
+        "country": {
+          "id": 4,
+          "name": "United States"
+        }
+      }
+    },
+    "booked": 1,
+    "capacity": 10,
+    "status": null
+  },
+  {
+    "id": "evt_132",
+    "type": "dinner",
+    "date": "2026-05-07T18:30:00Z",
+    "zone": {
+      "id": 15,
+      "name": "Jardins",
+      "city": {
+        "id": 5,
+        "name": "São Paulo",
+        "country": {
+          "id": 3,
+          "name": "Brazil"
+        }
+      }
+    },
+    "booked": 1,
+    "capacity": 6,
+    "status": null
+  },
+  {
+    "id": "evt_653",
+    "type": "drink",
+    "date": "2026-07-11T21:30:00Z",
+    "zone": {
+      "id": 7,
+      "name": "Croix-Rousse",
+      "city": {
+        "id": 2,
+        "name": "Lyon",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 30,
+    "capacity": 60
+  },
+  {
+    "id": "evt_841",
+    "type": "dinner",
+    "date": "2027-12-04T18:00:00Z",
+    "zone": {
+      "id": 10,
+      "name": "Malasaña",
+      "city": {
+        "id": 4,
+        "name": "Madrid",
+        "country": {
+          "id": 2,
+          "name": "Spain"
+        }
+      }
+    },
+    "booked": 10,
+    "capacity": 12
+  },
+  {
+    "id": "evt_845",
+    "type": "drink",
+    "date": "2028-04-12T16:00:00Z",
+    "zone": {
+      "id": 1,
+      "name": "11th",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 15,
+    "capacity": 60,
+    "status": null
+  },
+  {
+    "id": "evt_892",
+    "type": "run",
+    "date": "2028-09-04T06:00:00Z",
+    "zone": {
+      "id": 5,
+      "name": "Le Marais",
+      "city": {
+        "id": 1,
+        "name": "Paris",
+        "country": {
+          "id": 1,
+          "name": "France"
+        }
+      }
+    },
+    "booked": 5,
+    "capacity": 8
+  }
+]
