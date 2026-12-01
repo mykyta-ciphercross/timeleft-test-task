@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/newsreader": "^0.4.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@shopify/flash-list": "~2.3.2",
     "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.0",
@@ -26,7 +27,8 @@
     "react-native-screens": "~4.30.1",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",

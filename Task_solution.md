@@ -366,7 +366,7 @@ All installed with `npx expo install`. SDK 58 versions come from `node_modules/e
 | List | `@shopify/flash-list` ~2.3.2 | In Expo Go. `onRefresh` + `refreshing`. **No `estimatedItemSize` in v2.** |
 | Sheets | expo-router **`formSheet`** routes | No new dependency. Grabber is iOS-only. Android allows at most 3 detents. The native footer is Android-only and experimental, so we lay out our own footer inside a fixed detent. Spike first. Fallback `@expo/ui` BottomSheet. **No `@gorhom/bottom-sheet`**: it has no official Reanimated 4 support and has open bugs with it. |
 | Client state | `zustand` + `@react-native-async-storage/async-storage` | Small, no providers. `persist` middleware. |
-| Fuzzy search | `fuse.js` over the pre-normalised `searchText` | Substring matching for 1–2 character queries |
+| Fuzzy search | **Own token matcher** (`selectors/search.ts`) over the pre-normalised `searchText` | Changed from Fuse.js in M4. Every typed word must match some event word (AND, so "run paris" narrows): substring, or one edit/transposition from 4 letters (two from 8). Predictable, no dependency, fully unit-tested. 1,200 events × a few words is far below a frame. |
 | Location | `expo-location` ~58.0.23 | In Expo Go. Foreground, one-shot only. |
 | Haptics | `expo-haptics` | Book feedback |
 | Confetti | Our own small Reanimated component | Reanimated 4.7 is already installed |
@@ -412,7 +412,7 @@ With more time: Maestro E2E (onboarding, cold-start deep link, pull-to-refresh, 
 1. ✅ Domain: types, zod schema, `normalise`, composite key, `resolveStatus`, availability, data-issue report, with unit tests. Spike Hermes `Intl`. The real 1,200-event snapshot runs through the pipeline in a test and matches `anomalies.json` exactly.
 2. ✅ Data: `fetchEvents` with typed errors, query provider, AppState/network wiring, `useNow`.
 3. ✅ Discover: FlashList, `EventCard` (design-system §4.2), loading/empty/error/easter-egg states, pull-to-refresh.
-4. Search + status summary chips + ranking + sort sheet.
+4. ✅ Search + status summary chips + ranking + sort sheet.
 5. Filter sheet with draft/apply/clear/cancel (spike the sheet footer first).
 6. Details + share + deep link + not found (routing tests).
 

@@ -5,6 +5,7 @@ import { renderWithQuery } from '@/test/render';
 
 import { fetchEvents } from '../../api/fetchEvents';
 import { ApiGoneError, OfflineError, SchemaError } from '../../api/errors';
+import { useDiscoverStore } from '../../store/discoverStore';
 import { DiscoverScreen } from '../DiscoverScreen';
 
 jest.mock('../../api/fetchEvents', () => ({ fetchEvents: jest.fn() }));
@@ -22,7 +23,10 @@ const events = makeEvents([
   { id: 'off', status: 'cancelled', date: '2026-12-03T19:00:00Z' },
 ]);
 
-beforeEach(() => fetchMock.mockReset());
+beforeEach(() => {
+  fetchMock.mockReset();
+  useDiscoverStore.getState().reset();
+});
 
 const cardIds = () =>
   screen
@@ -32,7 +36,7 @@ const cardIds = () =>
 it('lists upcoming events soonest first, incomplete last; hides past and cancelled (D4)', async () => {
   fetchMock.mockResolvedValue(events);
   await renderWithQuery(<DiscoverScreen />);
-  await screen.findByText('Upcoming events');
+  await screen.findByTestId('status-summary');
   expect(cardIds()).toEqual(['soon', 'later', 'tba']);
 });
 
@@ -77,7 +81,7 @@ it('the easter egg screen appears after automatic retries, and Try again recover
 it('keeps cached events and shows a banner when a refresh fails (§5.8)', async () => {
   fetchMock.mockResolvedValueOnce(events);
   const { client } = await renderWithQuery(<DiscoverScreen />);
-  await screen.findByText('Upcoming events');
+  await screen.findByTestId('status-summary');
 
   fetchMock.mockRejectedValue(new ApiGoneError('HTTP 503', 503));
   await client.refetchQueries({ queryKey: ['events'] }).catch(() => {});
@@ -93,4 +97,58 @@ it('keeps cached events and shows a banner when a refresh fails (§5.8)', async 
     expect(screen.queryByText("Couldn't refresh. Showing the last loaded events.")).toBeNull(),
   );
   expect(fetchMock.mock.calls.length).toBeGreaterThan(calls);
+});
+
+describe('search, status summary and sort (M4)', () => {
+  const load = async () => {
+    fetchMock.mockResolvedValue(events);
+    await renderWithQuery(<DiscoverScreen />);
+    await screen.findByTestId('status-summary');
+  };
+
+  it('shows faceted counts: All and every non-empty bucket', async () => {
+    await load();
+    expect(screen.getByRole('button', { name: 'All events, 5' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Upcoming, 3' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Past, 1' })).not.toBeSelected();
+    expect(screen.getByRole('button', { name: 'Cancelled, 1' })).toBeTruthy();
+    expect(screen.queryByTestId('status-chip-live')).toBeNull(); // zero → hidden
+  });
+
+  it('a status chip adds that status to the list', async () => {
+    await load();
+    await fireEvent.press(screen.getByTestId('status-chip-past'));
+    // FlashList recycles views, so tree order ≠ visual order after an update: compare as a set.
+    expect([...cardIds()].sort()).toEqual(['later', 'old', 'soon', 'tba']);
+  });
+
+  it('"Show past events" in the footer reveals past events', async () => {
+    await load();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show past events (1)' }));
+    expect(cardIds()).toContain('old');
+  });
+
+  it('search narrows the list and the counts together', async () => {
+    await load();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'runn');
+    await waitFor(() => expect(cardIds()).toEqual(['later']));
+    expect(screen.getByRole('button', { name: 'All events, 1' })).toBeTruthy();
+  });
+
+  it('no results → message with the query and a Clear action', async () => {
+    await load();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'tokyo');
+    expect(await screen.findByText('No results for “tokyo”')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
+    await waitFor(() => expect(cardIds()).toEqual(['soon', 'later', 'tba']));
+  });
+
+  it('applies the sort from the store', async () => {
+    await load();
+    await fireEvent(screen.getByTestId('sort-chip'), 'pressIn'); // chip renders
+    useDiscoverStore.getState().setSort('popular');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Sort: Most popular/ })).toBeTruthy(),
+    );
+  });
 });
